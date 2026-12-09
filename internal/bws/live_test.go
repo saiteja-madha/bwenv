@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -22,7 +23,7 @@ type liveSuite struct {
 	ctx                                     context.Context
 	binary, dir, primary, isolation, region string
 	writer, reader                          string
-	app, shared                             string
+	app, shared, fixture                    string
 	keys                                    []string
 }
 
@@ -50,6 +51,7 @@ func TestLiveBitwarden(t *testing.T) {
 	if _, err := rand.Read(nonce[:]); err != nil {
 		t.Fatal("cannot allocate unique fixture scope")
 	}
+	s.fixture = rand.Text()
 	s.app = "live-" + hex.EncodeToString(nonce[:])
 	s.shared = "LIVE_" + strings.ToUpper(hex.EncodeToString(nonce[:]))
 	s.binary = filepath.Join(s.dir, "bwsenv")
@@ -194,7 +196,7 @@ func (s liveSuite) cleanup(t *testing.T) {
 func (s liveSuite) crud(t *testing.T) {
 	s.run(t, s.writer, s.primary, "", 0, "doctor")
 	s.run(t, "invalid-fixture-token", s.primary, "", 1, "doctor")
-	s.run(t, s.writer, s.primary, "--fixture-original", 0, "set", "VALUE", "--stdin")
+	s.run(t, s.writer, s.primary, "--"+s.fixture+"-original", 0, "set", "VALUE", "--stdin")
 	records := s.safeList(t, s.writer, s.primary)
 	var secret Secret
 	for _, record := range records {
@@ -202,16 +204,16 @@ func (s liveSuite) crud(t *testing.T) {
 			secret = record
 		}
 	}
-	if secret.ID == "" || secret.Value != "--fixture-original" || !strings.EqualFold(secret.ProjectID, s.primary) {
+	if secret.ID == "" || secret.Value != "--"+s.fixture+"-original" || !strings.EqualFold(secret.ProjectID, s.primary) {
 		t.Fatal("official list did not return the created record")
 	}
 	s.checkWire(t, secret.ID)
-	s.run(t, s.writer, s.primary, "fixture-updated", 0, "set", "VALUE", "--stdin")
+	s.run(t, s.writer, s.primary, s.fixture+"-updated", 0, "set", "VALUE", "--stdin")
 	out, _ := s.run(t, s.writer, s.primary, "", 0, "get", "VALUE")
-	if out != "fixture-updated" {
+	if out != s.fixture+"-updated" {
 		t.Fatal("get did not return the updated value")
 	}
-	s.run(t, s.writer, s.primary, "fixture-temporary", 0, "set", "PRUNE", "--stdin")
+	s.run(t, s.writer, s.primary, s.fixture+"-temporary", 0, "set", "PRUNE", "--stdin")
 	s.run(t, s.writer, s.primary, "", 0, "unset", "PRUNE", "--yes")
 	s.run(t, s.writer, s.primary, "", 1, "get", "PRUNE")
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "list", "--json")
@@ -222,16 +224,16 @@ func (s liveSuite) crud(t *testing.T) {
 
 func (s liveSuite) permissions(t *testing.T) {
 	out, _ := s.run(t, s.reader, s.primary, "", 0, "get", "VALUE")
-	if out != "fixture-updated" {
+	if out != s.fixture+"-updated" {
 		t.Fatal("reader lacks expected value")
 	}
-	s.run(t, s.reader, s.primary, "fixture-denied", 1, "set", "DENIED", "--stdin")
-	s.run(t, s.reader, s.primary, "fixture-denied", 1, "set", "VALUE", "--stdin")
+	s.run(t, s.reader, s.primary, s.fixture+"-denied", 1, "set", "DENIED", "--stdin")
+	s.run(t, s.reader, s.primary, s.fixture+"-denied", 1, "set", "VALUE", "--stdin")
 	s.run(t, s.reader, s.primary, "", 1, "unset", "VALUE", "--yes")
 	s.run(t, s.reader, s.isolation, "", 1, "doctor")
 	s.run(t, s.reader, s.isolation, "", 1, "list")
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "get", "VALUE")
-	if out != "fixture-updated" {
+	if out != s.fixture+"-updated" {
 		t.Fatal("denied write altered the primary value")
 	}
 	s.run(t, s.writer, s.primary, "", 1, "get", "DENIED")
@@ -242,25 +244,26 @@ func (s liveSuite) permissions(t *testing.T) {
 }
 
 func (s liveSuite) runtime(t *testing.T) {
-	s.run(t, s.writer, s.primary, "fixture-shared", 0, "set", s.shared, "--shared", "--stdin")
-	s.run(t, s.writer, s.isolation, "fixture-isolated", 0, "set", s.shared, "--shared", "--stdin")
+	s.run(t, s.writer, s.primary, s.fixture+"-shared", 0, "set", s.shared, "--shared", "--stdin")
+	s.run(t, s.writer, s.isolation, s.fixture+"-isolated", 0, "set", s.shared, "--shared", "--stdin")
 	s.run(t, s.writer, s.primary, "", 1, "get", s.shared)
 	out, _ := s.run(t, s.writer, s.primary, "", 0, "get", s.shared, "--include-shared")
-	if out != "fixture-shared" {
+	if out != s.fixture+"-shared" {
 		t.Fatal("shared value was absent or crossed projects")
 	}
 	out, _ = s.run(t, s.writer, s.isolation, "", 0, "get", s.shared, "--include-shared")
-	if out != "fixture-isolated" {
+	if out != s.fixture+"-isolated" {
 		t.Fatal("secondary shared value was absent or crossed projects")
 	}
-	s.run(t, s.writer, s.primary, "fixture-override", 0, "set", s.shared, "--stdin")
-	s.run(t, s.writer, s.primary, "fixture-token-alias", 0, "set", "BWS_ACCESS_TOKEN", "--stdin")
+	s.run(t, s.writer, s.primary, s.fixture+"-override", 0, "set", s.shared, "--stdin")
+	s.run(t, s.writer, s.primary, s.fixture+"-token-alias", 0, "set", "BWS_ACCESS_TOKEN", "--stdin")
 	func() {
 		executable, err := os.Executable()
 		if err != nil {
 			t.Fatal("cannot resolve child fixture")
 		}
-		childArgs := []string{"--", executable, "-test.run=^TestLiveChild$", "--", s.shared, "literal ;$* argument"}
+		childArgs := []string{"--", executable, "-test.run=^TestLiveChild$", "--", s.shared, "literal ;$* argument",
+			fixtureHash(s.fixture + "-override"), fixtureHash(s.fixture + "-updated")}
 		for _, options := range [][]string{{"run", "--include-shared", "--clean"}, {"run", "--include-shared", "--clean", "--only", "VALUE," + s.shared}} {
 			out, diagnostics := s.run(t, s.writer, s.primary, "fixture-stdin", 27, append(options, childArgs...)...)
 			if out != "child stdout\n" || diagnostics != "child stderr\n" {
@@ -271,14 +274,19 @@ func (s liveSuite) runtime(t *testing.T) {
 	}()
 }
 
+func fixtureHash(value string) string {
+	digest := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(digest[:])
+}
+
 func TestLiveChild(_ *testing.T) {
 	i := slices.Index(os.Args, "--")
 	if i < 0 {
 		return
 	}
 	args := os.Args[i+1:]
-	if len(args) != 2 || args[1] != "literal ;$* argument" || os.Getenv(args[0]) != "fixture-override" ||
-		os.Getenv("VALUE") != "fixture-updated" {
+	if len(args) != 4 || args[1] != "literal ;$* argument" || fixtureHash(os.Getenv(args[0])) != args[2] ||
+		fixtureHash(os.Getenv("VALUE")) != args[3] {
 		os.Exit(90)
 	}
 	for _, assignment := range os.Environ() {
@@ -297,20 +305,20 @@ func TestLiveChild(_ *testing.T) {
 }
 
 func (s liveSuite) sync(t *testing.T) {
-	input := "VALUE=fixture-sync\nMULTI=\"héllo\\nline\"\nNEW=--flag\n"
+	input := "VALUE=" + s.fixture + "-sync\nMULTI=\"héllo\\n" + s.fixture + "\"\nNEW=--" + s.fixture + "\n"
 	out, _ := s.run(t, s.writer, s.primary, input, 0, "diff", "--file", "-", "--json")
-	if !strings.Contains(out, "\"changed\"") || !strings.Contains(out, "\"local-only\"") || strings.Contains(out, "fixture-sync") {
+	if !strings.Contains(out, "\"changed\"") || !strings.Contains(out, "\"local-only\"") || strings.Contains(out, s.fixture) {
 		t.Fatal("diff did not report value-free change categories")
 	}
 	s.run(t, s.writer, s.primary, input, 0, "push", "--file", "-", "--dry-run", "--prune")
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "get", "VALUE")
-	if out != "fixture-updated" {
+	if out != s.fixture+"-updated" {
 		t.Fatal("dry run wrote a value")
 	}
 	s.run(t, s.writer, s.primary, input, 0, "push", "--file", "-")
 	s.run(t, s.writer, s.primary, "", 0, "get", "BWS_ACCESS_TOKEN")
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "get", "MULTI")
-	if out != "héllo\nline" {
+	if out != "héllo\n"+s.fixture {
 		t.Fatal("multiline value did not round-trip")
 	}
 	canonical, err := filepath.EvalSymlinks(s.dir)
@@ -323,18 +331,18 @@ func (s liveSuite) sync(t *testing.T) {
 	s.run(t, s.writer, s.primary, "", 0, "pull", "--file", dest, "--overwrite")
 	data, err := os.ReadFile(dest)
 	exported, _ := s.run(t, s.writer, s.primary, "", 0, "export")
-	if err != nil || string(data) != exported || !strings.Contains(exported, `NEW="--flag"`) {
+	if err != nil || string(data) != exported || !strings.Contains(exported, `NEW="--`+s.fixture+`"`) {
 		t.Fatal("pull and export did not agree")
 	}
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "template")
-	if strings.Contains(out, "héllo") || !strings.Contains(out, `NEW=""`) {
+	if strings.Contains(out, s.fixture) || !strings.Contains(out, `NEW=""`) {
 		t.Fatal("template was not names-only")
 	}
 	s.run(t, s.writer, s.primary, "VALUE=\nNEW=\n", 0, "validate", "--requirements", "-")
 	s.run(t, s.writer, s.primary, input, 0, "push", "--file", "-", "--prune")
 	s.run(t, s.writer, s.primary, "", 1, "get", "BWS_ACCESS_TOKEN")
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "get", s.shared, "--shared")
-	if out != "fixture-shared" {
+	if out != s.fixture+"-shared" {
 		t.Fatal("application prune removed or altered a shared record")
 	}
 }
