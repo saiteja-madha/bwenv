@@ -104,7 +104,12 @@ func (s liveSuite) run(t *testing.T, token, project, input string, status int, a
 	t.Helper()
 	ctx, cancel := context.WithTimeout(s.ctx, 90*time.Second)
 	defer cancel()
-	args = append([]string{args[0], "--no-local", "--project-id", project, "--region", s.region}, args[1:]...)
+	flags := []string{"--no-local", "--project-id", project, "--region", s.region}
+	dash := slices.Index(args, "--")
+	if dash == -1 {
+		dash = len(args)
+	}
+	args = slices.Insert(slices.Clone(args), dash, flags...)
 	command := exec.CommandContext(ctx, s.binary, args...)
 	command.Dir = s.dir
 	for _, item := range subprocessEnv(os.Environ(), token) {
@@ -217,6 +222,10 @@ func (s liveSuite) crud(t *testing.T) {
 	s.run(t, s.writer, s.primary, s.fixture+"-temporary", 0, "set", "PRUNE", "--stdin")
 	s.run(t, s.writer, s.primary, "", 0, "unset", "PRUNE", "--yes")
 	s.run(t, s.writer, s.primary, "", 1, "get", "PRUNE")
+	out, _ = s.run(t, s.writer, s.primary, "", 0, "app", "list", "--json")
+	if !strings.Contains(out, `"app":"`+s.app+`","keys":1`) || strings.Contains(out, s.fixture) {
+		t.Fatal("application discovery did not return the expected value-free fixture summary")
+	}
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "list", "--json")
 	if out != "[{\"key\":\"VALUE\",\"source\":\"app\"}]\n" {
 		t.Fatal("list must expose only the expected key and source")
