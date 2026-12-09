@@ -115,7 +115,8 @@ func (s liveSuite) run(t *testing.T, token, project, input string, status int, a
 			command.Env = append(command.Env, item)
 		}
 	}
-	command.Env = append(command.Env, "HOME="+s.dir, "APPDATA="+s.dir, "XDG_CONFIG_HOME="+s.dir, "BWSENV_APP="+s.app)
+	home := filepath.Join(s.dir, "home")
+	command.Env = append(command.Env, "HOME="+home, "APPDATA="+home, "XDG_CONFIG_HOME="+home, "BWSENV_APP="+s.app)
 	command.Stdin = strings.NewReader(input)
 	var stderr bytes.Buffer
 	command.Stderr = &stderr
