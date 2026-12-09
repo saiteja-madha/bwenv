@@ -17,11 +17,17 @@
 | `bwsenv project add ALIAS --id UUID --credential ALIAS [--default]` | Add a local mapping |
 | `bwsenv project remove ALIAS` | Remove a local mapping |
 | `bwsenv status [--json]` | Show effective configuration and its sources |
+| `bwsenv app list [--json]` | List application namespaces and key counts |
+| `bwsenv list [--json] [--shared]` | List key names and sources |
+| `bwsenv get KEY [--json] [--shared]` | Explicitly reveal one value |
+| `bwsenv set KEY [--stdin] [--shared]` | Create or update one value |
+| `bwsenv unset KEY [--yes] [--shared]` | Delete one key after authorization |
+| `bwsenv run -- COMMAND [ARG...]` | Execute with the selected application environment |
 | `bwsenv doctor` | Diagnose dependency, configuration, authentication and project access failures |
 
 Help, version and completion require only the bwsenv executable. Setup, init and auth add are interactive. Setup, auth add, auth status and doctor can make read-only BWS requests. Project commands only change local mappings. A failure returns a nonzero exit status.
 
-Status, doctor and auth status support these selection overrides.
+Status, doctor, auth status, and the secret and runtime commands accept configuration selection overrides.
 
 | Flag | Environment equivalent |
 |---|---|
@@ -32,4 +38,4 @@ Status, doctor and auth status support these selection overrides.
 | `--include-shared=true` or `--include-shared=false` | `BWSENV_INCLUDE_SHARED` with `true` or `false` |
 | `--no-local` | Ignore the current directory's configuration |
 
-See the [configuration guide](../configuration.md) for setup, trust, and credential precedence. Secret management and runtime injection are subsequent milestones.
+See the [configuration guide](../configuration.md) for setup, trust, and credential precedence. See [secrets and execution](../secrets-and-run.md) for shared targeting, input and runtime filters.

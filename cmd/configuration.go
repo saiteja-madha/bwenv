@@ -19,13 +19,15 @@ import (
 )
 
 type dependencies struct {
-	store    func() (config.Store, error)
-	cwd      func() (string, error)
-	env      func(string) string
-	keychain credential.Store
-	checkBWS func(context.Context) error
-	projects func(context.Context, bws.Options) ([]bws.Project, error)
-	prompt   func(*cobra.Command) (prompter, error)
+	store      func() (config.Store, error)
+	cwd        func() (string, error)
+	env        func(string) string
+	keychain   credential.Store
+	checkBWS   func(context.Context) error
+	projects   func(context.Context, bws.Options) ([]bws.Project, error)
+	prompt     func(*cobra.Command) (prompter, error)
+	secrets    func(bws.Options) secretClient
+	readSecret func(*cobra.Command) (string, error)
 }
 
 func defaultDependencies() dependencies {
@@ -35,11 +37,15 @@ func defaultDependencies() dependencies {
 		projects: func(ctx context.Context, options bws.Options) ([]bws.Project, error) {
 			return bws.NewClient(options, nil).ListProjects(ctx)
 		},
-		prompt: terminalPrompter,
+		prompt:     terminalPrompter,
+		secrets:    func(options bws.Options) secretClient { return bws.NewClient(options, nil) },
+		readSecret: func(c *cobra.Command) (string, error) { return maskedInput(c, "Secret value") },
 	}
 }
 
 type diagnosticError struct{ error }
+
+func (e diagnosticError) Unwrap() error { return e.error }
 
 func action(use, short string, args cobra.PositionalArgs, run func(*cobra.Command, []string) error) *cobra.Command {
 	return &cobra.Command{
@@ -129,7 +135,7 @@ func (s selectionFlags) resolve(c *cobra.Command, d dependencies) (config.Contex
 		if err != nil {
 			return config.Context{}, err
 		}
-	} else if !s.noLocal || (s.input.ProjectID == "" && env.ProjectID == "") {
+	} else if s.input.ProjectID == "" && env.ProjectID == "" {
 		return config.Context{}, err
 	}
 	var local *config.LocalFile
@@ -199,17 +205,32 @@ func (p terminalPrompt) line(label string) (string, error) {
 }
 
 func (p terminalPrompt) password() (string, error) {
-	if err := printText(p.out, "Bitwarden machine access token: "); err != nil {
+	token, err := readMasked(p.input, p.out, "Bitwarden machine access token")
+	if err != nil {
 		return "", err
 	}
-	value, err := term.ReadPassword(int(p.input.Fd()))
-	lineErr := printText(p.out, "\n")
-	if err != nil || lineErr != nil {
-		return "", errors.New("cannot read machine token securely")
-	}
-	token := string(value)
-	clear(value)
 	return token, credential.ValidateToken(token)
+}
+
+func maskedInput(c *cobra.Command, label string) (string, error) {
+	input, ok := c.InOrStdin().(*os.File)
+	if !ok || !term.IsTerminal(int(input.Fd())) {
+		return "", errors.New("interactive terminal required. Use --stdin to read a secret from standard input")
+	}
+	return readMasked(input, c.ErrOrStderr(), label)
+}
+
+func readMasked(input *os.File, out io.Writer, label string) (string, error) {
+	if err := printText(out, "%s: ", label); err != nil {
+		return "", err
+	}
+	value, err := term.ReadPassword(int(input.Fd()))
+	defer clear(value)
+	lineErr := printText(out, "\n")
+	if err != nil || lineErr != nil {
+		return "", errors.New("cannot securely read terminal input")
+	}
+	return string(value), nil
 }
 
 func promptDefault(p prompter, label, fallback string) (string, error) {

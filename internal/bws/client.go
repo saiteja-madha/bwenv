@@ -162,6 +162,15 @@ func (c *Client) ListSecrets(ctx context.Context, projectID string) ([]Secret, e
 	if err := json.Unmarshal(output, &secrets); err != nil || secrets == nil {
 		return nil, errors.New("invalid bws secret list response")
 	}
+	seen := make(map[string]bool, len(secrets))
+	for _, secret := range secrets {
+		id := strings.ToLower(secret.ID)
+		if !projectUUID.MatchString(id) || seen[id] || !strings.EqualFold(secret.ProjectID, projectID) {
+			return nil, errors.New("invalid or out-of-project record in bws secret list response")
+		}
+		seen[id] = true
+	}
+
 	return secrets, nil
 }
 

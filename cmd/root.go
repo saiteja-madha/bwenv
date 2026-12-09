@@ -2,6 +2,7 @@
 package cmd
 
 import (
+	"bwsenv/internal/process"
 	"errors"
 	"fmt"
 	"os"
@@ -31,13 +32,18 @@ func rootCommand(d dependencies) *cobra.Command {
 	root.InitDefaultVersionFlag()
 	root.Flags().Lookup("version").Shorthand = "V"
 	root.AddCommand(newVersionCommand(), newSetupCommand(d), newInitCommand(d), newTrustCommand(d),
-		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d))
+		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d), newAppCommand(d), newRunCommand(d))
+	root.AddCommand(newSecretCommands(d)...)
 	return root
 }
 
 // Execute runs the CLI and returns a process exit code.
 func Execute() int {
 	if err := newRootCommand().Execute(); err != nil {
+		var exit process.ExitError
+		if errors.As(err, &exit) {
+			return exit.Code
+		}
 		var safe diagnosticError
 		if errors.As(err, &safe) {
 			fmt.Fprintln(os.Stderr, safe.Error())

@@ -107,11 +107,7 @@ func resolve(secrets []bws.Secret, app, key, fullKey string) (bws.Secret, error)
 		return bws.Secret{}, &NotFoundError{App: app, Key: key}
 	}
 	if len(matches) > 1 {
-		ids := make([]string, 0, len(matches))
-		for _, match := range matches {
-			ids = append(ids, match.ID)
-		}
-		return bws.Secret{}, fmt.Errorf("environment key %s/%s is ambiguous; matching secret IDs: %s", app, key, strings.Join(ids, ", "))
+		return bws.Secret{}, fmt.Errorf("duplicate environment key %s/%s", app, key)
 	}
 	if err := bws.ValidateValue(matches[0].Value); err != nil {
 		return bws.Secret{}, err
@@ -163,6 +159,10 @@ func Merge(secrets []bws.Secret, app string, includeShared bool) ([]Entry, error
 		entries[key] = entry
 	}
 
+	return sortedEntries(entries), nil
+}
+
+func sortedEntries(entries map[string]Entry) []Entry {
 	keys := make([]string, 0, len(entries))
 	for key := range entries {
 		keys = append(keys, key)
@@ -172,7 +172,7 @@ func Merge(secrets []bws.Secret, app string, includeShared bool) ([]Entry, error
 	for _, key := range keys {
 		result = append(result, entries[key])
 	}
-	return result, nil
+	return result
 }
 
 func collect(secrets []bws.Secret, app, source string) (map[string]Entry, error) {
@@ -184,10 +184,10 @@ func collect(secrets []bws.Secret, app, source string) (map[string]Entry, error)
 		}
 		key := strings.TrimPrefix(secret.Key, prefix)
 		if err := ValidateKey(key); err != nil {
-			return nil, fmt.Errorf("secret %s has %w", secret.ID, err)
+			return nil, fmt.Errorf("namespace %s contains an invalid stored key: %w", app, err)
 		}
-		if existing, ok := entries[key]; ok {
-			return nil, fmt.Errorf("duplicate environment key %s/%s has secret IDs %s and %s", app, key, existing.ID, secret.ID)
+		if _, ok := entries[key]; ok {
+			return nil, fmt.Errorf("duplicate environment key %s/%s", app, key)
 		}
 		if err := bws.ValidateValue(secret.Value); err != nil {
 			return nil, err
@@ -200,4 +200,28 @@ func collect(secrets []bws.Secret, app, source string) (map[string]Entry, error)
 func normalize(secret bws.Secret, app, source string) Entry {
 	secret.Key = strings.TrimPrefix(secret.Key, app+Separator)
 	return Entry{Secret: secret, Source: source}
+}
+
+// Shared returns the entries owned by the shared namespace.
+func Shared(secrets []bws.Secret) ([]Entry, error) {
+	entries, err := collect(secrets, SharedNamespace, SharedNamespace)
+	if err != nil {
+		return nil, err
+	}
+	return sortedEntries(entries), nil
+}
+
+// ValidateStoredKeys rejects duplicate managed names in one project snapshot.
+func ValidateStoredKeys(secrets []bws.Secret) error {
+	seen := make(map[string]bool, len(secrets))
+	for _, secret := range secrets {
+		if _, _, valid := ParseStoredKey(secret.Key); !valid {
+			continue
+		}
+		if seen[secret.Key] {
+			return fmt.Errorf("duplicate stored key %s", secret.Key)
+		}
+		seen[secret.Key] = true
+	}
+	return nil
 }

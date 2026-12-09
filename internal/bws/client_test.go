@@ -244,3 +244,29 @@ func TestUnsupportedRegionFailsBeforeInvokingBWS(t *testing.T) {
 		t.Fatalf("expected a safe region error, got %v", err)
 	}
 }
+
+func TestSecretListVerifiesProjectAndIdentifiers(t *testing.T) {
+	const project = "e325ea69-a3ab-4dff-836f-b02e013fe530"
+	const id = "e325ea69-a3ab-4dff-836f-b02e013fe531"
+	valid := `{"projectId":"` + project + `","id":"` + id + `","key":"photos__KEY","value":"private-value"}`
+	for _, test := range []struct {
+		response string
+		valid    bool
+	}{
+		{"[" + valid + "]", true},
+		{"[" + valid + "," + valid + "]", false},
+		{`[{"projectId":"` + id + `","id":"` + id + `","value":"private-value"}]`, false},
+		{`[{"projectId":"` + project + `","id":"private-value"}]`, false},
+		{`[null]`, false},
+	} {
+		client, _ := fixtureClient(t, Options{}, test.response, nil)
+		records, err := client.ListSecrets(context.Background(), project)
+		if test.valid {
+			if err != nil || len(records) != 1 || records[0].ProjectID != project {
+				t.Fatalf("valid list response rejected: %v", err)
+			}
+		} else if err == nil || strings.Contains(err.Error(), "private-value") {
+			t.Fatalf("unsafe or unexpected list result: %v", err)
+		}
+	}
+}

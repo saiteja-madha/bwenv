@@ -1,7 +1,6 @@
 package environment
 
 import (
-	"fmt"
 	"sort"
 
 	"bwsenv/internal/bws"
@@ -15,17 +14,15 @@ type AppRecord struct {
 
 // CollectApps returns validated namespaces in sorted order.
 func CollectApps(secrets []bws.Secret, includeShared bool) ([]AppRecord, error) {
+	if err := ValidateStoredKeys(secrets); err != nil {
+		return nil, err
+	}
 	counts := make(map[string]int)
-	seen := make(map[string]bool)
 	for _, secret := range secrets {
 		app, _, ok := ParseStoredKey(secret.Key)
 		if !ok || (app == SharedNamespace && !includeShared) {
 			continue
 		}
-		if seen[secret.Key] {
-			return nil, fmt.Errorf("duplicate stored key %s", secret.Key)
-		}
-		seen[secret.Key] = true
 		counts[app]++
 	}
 	apps := make([]string, 0, len(counts))

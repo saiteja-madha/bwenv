@@ -42,9 +42,23 @@ This roadmap records the Foundation milestone and tracks subsequent work.
 - Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
 - Live Bitwarden, native keychain round trips, native Homebrew installation and hosted CodeQL were outside local verification. See [ADR 0005](decisions/0005-config-auth.md) for platform and routing decisions.
 
-## Subsequent milestones
+## v2.0.0-alpha.3 · Secrets and execution
 
-- [ ] alpha.3 · Application and secret commands, shared settings and runtime injection.
+- [x] Discover application namespaces and list secret metadata without values.
+- [x] Reveal values explicitly and implement scoped set and confirmed unset.
+- [x] Support opt-in shared values and explicit shared mutations.
+- [x] Execute directly, preserve streams and status, and allow explicit shell use.
+- [x] Filter injected keys and active credentials, support clean environments, and reject Windows key collisions.
+- [x] Finish verification and record limitations.
+
+### Secrets and execution verification
+
+- Unit and race tests, Go 1.25.0 tests, vet, linters, module integrity, documentation links and distribution fixtures passed.
+- The BWS 2.1.0 help contract and all five release builds passed. Non-native test packages cross-compiled. Linux tests exercised subprocess streams, direct arguments, shell execution and Unix signal handling.
+- A built CLI smoke test with fake BWS verified metadata output, exact stdin writes, machine-token isolation and child exit status. Govulncheck reported no vulnerabilities for the Linux, Windows and macOS targets checked.
+- Live Bitwarden, native Windows and macOS runtime behavior, Homebrew installation and hosted CodeQL were outside local verification.
+
+## Subsequent milestones
 - [ ] beta.1 · Dotenv synchronization and safe file handling.
 - [ ] v2.0.0 · Validation, templates, authorized live verification and public distribution.
 - [ ] v2.1.0 · Advanced application operations and SDK evaluation.

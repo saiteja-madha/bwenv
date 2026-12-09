@@ -1,6 +1,6 @@
 # Releasing
 
-Build the configuration and authentication milestone locally with `make build VERSION=v2.0.0-alpha.2`. Build all five release targets with `make build-all VERSION=v2.0.0-alpha.2`. Both commands build locally.
+Build the secrets and execution milestone locally with `make build VERSION=v2.0.0-alpha.3`. Build all five release targets with `make build-all VERSION=v2.0.0-alpha.3`. Both commands build locally.
 
 The release workflow listens for `v*` tags. It builds binaries named `bwsenv-<os>-<arch>`, adds checksums and provenance, and publishes them when invoked by an authorized tag push. Repository links retain the current GitHub slug.
 

@@ -10,7 +10,7 @@ A private temporary profile contains only the approved US or EU API and identity
 
 BWS gets a 30-second deadline or the caller's shorter deadline. Standard error is discarded on success and failure. Errors report fixed operation names and failure classes, with a process status when available. Diagnostics exclude subprocess arguments and response bodies. The adapter does not retry failed operations or persist tokens or decrypted secrets. A temporary profile left by abrupt process termination contains routing metadata only.
 
-**Process argument exposure.** Official BWS create and edit operations require values in process arguments. Local process inspection can reveal them even when a future bwsenv prompt masks input. Application secret writes are outside this milestone.
+**Process argument exposure.** Official BWS create and edit operations require values in process arguments. Local process inspection can reveal them even when a future bwsenv prompt masks input. The set command reads values through masked input or stdin. See [secrets and runtime execution](secrets-and-run.md) for command behavior and environment filtering.
 
 ## Configuration and keychains
 
