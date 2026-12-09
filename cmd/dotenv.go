@@ -92,7 +92,7 @@ func readDotenv(c *cobra.Command, path string) (map[string]string, error) {
 	if path == "-" {
 		return dotenv.Parse(c.InOrStdin())
 	}
-	info, err := os.Stat(path)
+	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return nil, errors.New("dotenv input must be an existing regular file")
 	}
@@ -101,6 +101,10 @@ func readDotenv(c *cobra.Command, path string) (map[string]string, error) {
 		return nil, errors.New("cannot open dotenv input")
 	}
 	defer func() { _ = file.Close() }()
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return nil, errors.New("dotenv input changed while opening")
+	}
 	return dotenv.Parse(file)
 }
 

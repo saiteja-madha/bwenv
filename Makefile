@@ -7,7 +7,7 @@ DESTDIR ?=
 
 SHELL_SCRIPTS := install.sh $(wildcard scripts/*.sh)
 
-.PHONY: build build-all clean install test test-race fmt fmt-check vet lint shellcheck compat verify run
+.PHONY: build build-all clean install test test-race fmt fmt-check vet lint shellcheck compat verify run checksums notices release-prep
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bwsenv .
@@ -19,6 +19,16 @@ build-all: clean
 	GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "$(LDFLAGS)" -o dist/bwsenv-linux-amd64 .
 	GOOS=linux GOARCH=arm64 go build -trimpath -ldflags "$(LDFLAGS)" -o dist/bwsenv-linux-arm64 .
 	GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "$(LDFLAGS)" -o dist/bwsenv-windows-amd64.exe .
+
+checksums:
+	./scripts/release-checksums.sh dist
+
+notices:
+	./scripts/release-notices.sh dist/THIRD-PARTY-NOTICES.txt
+
+release-prep: build-all
+	$(MAKE) checksums notices
+	./scripts/render-homebrew-formula.sh "$(VERSION)" dist/checksums.txt dist/bwsenv.rb
 
 clean:
 	rm -rf dist bwsenv bwsenv.exe
@@ -57,6 +67,7 @@ verify: fmt-check vet test
 	./scripts/test-installer.sh
 	./scripts/test-bws-compat.sh
 	./scripts/test-homebrew-formula.sh
+	./scripts/test-release-checksums.sh
 
 run: build
 	./bwsenv $(ARGS)

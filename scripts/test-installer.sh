@@ -54,3 +54,10 @@ if PATH="$tmp/fake-bin:$PATH" FIXTURE_DIR="$tmp/release" INSTALL_DIR="$tmp/insta
   printf 'installer accepted an invalid checksum\n' >&2
   exit 1
 fi
+
+printf '%s  %s\n%s  %s\n' "$hash" "$asset" "$hash" "$asset" >"$tmp/release/checksums.txt"
+if PATH="$tmp/fake-bin:$PATH" FIXTURE_DIR="$tmp/release" INSTALL_DIR="$tmp/install" \
+  bash "$root/install.sh" >/dev/null 2>&1; then
+  printf 'installer accepted duplicate checksum entries\n' >&2
+  exit 1
+fi

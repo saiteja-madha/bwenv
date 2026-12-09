@@ -27,6 +27,8 @@
 | `bwsenv pull [--file FILE] [--overwrite]` | Write app-owned values to an authorized dotenv file |
 | `bwsenv diff [--file FILE] [--json]` | Compare local and remote app-owned variables |
 | `bwsenv export [--include-shared]` | Explicitly reveal dotenv output on stdout |
+| `bwsenv validate [--requirements FILE]` | Check required and non-empty keys |
+| `bwsenv template [--file FILE]` | Generate a names-only dotenv example |
 | `bwsenv doctor` | Diagnose dependency, configuration, authentication and project access failures |
 
 Help, version and completion require only the bwsenv executable. Setup, init and auth add are interactive. Setup, auth add, auth status and doctor can make read-only BWS requests. Project commands only change local mappings. A failure returns a nonzero exit status.
@@ -45,3 +47,5 @@ Status, doctor, auth status, and the secret and runtime commands accept configur
 See the [configuration guide](../configuration.md) for setup, trust, and credential precedence. See [secrets and execution](../secrets-and-run.md) for shared targeting, input and runtime filters.
 
 See the [dotenv lifecycle guide](../dotenv.md) for parsing, pruning and overwrite behavior.
+
+See the [validation guide](../validation.md) for run-time requirements and selective validation.

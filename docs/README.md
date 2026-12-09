@@ -5,6 +5,9 @@
 - [ADR 0006](decisions/0006-secrets-and-execution.md) records secret visibility and execution decisions.
 - [Dotenv lifecycle](dotenv.md) covers push, pull, diff, and export.
 - [ADR 0007](decisions/0007-dotenv.md) records dotenv and file handling decisions.
+- [Validation and templates](validation.md) covers required keys and names-only output.
+- [Examples](examples.md) covers local development, CI and Docker Compose.
+- [ADR 0008](decisions/0008-validation-and-release.md) records validation and release decisions.
 - [CLI reference](reference/cli.md) covers the Foundation command surface.
 - [Configuration and authentication](configuration.md) covers setup, project mappings, trust and automation.
 - [Architecture](architecture.md) describes the implementation and dependencies.

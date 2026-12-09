@@ -51,8 +51,9 @@ curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
   "${release_base}/checksums.txt" --output "$checksums_path"
 
-expected_hash="$(awk -v file="$asset" '$2 == file || $2 == "*" file { print $1; exit }' "$checksums_path")"
-[[ -n "$expected_hash" ]] || fail "release checksum does not contain ${asset}"
+expected_hash="$(awk -v file="$asset" '$2 == file || $2 == "*" file { hash = $1; count++ } END { if (count == 1) print hash }' "$checksums_path")"
+[[ "$expected_hash" =~ ^[0-9a-fA-F]{64}$ ]] || fail "release must contain one valid SHA-256 checksum for ${asset}"
+expected_hash="$(printf '%s' "$expected_hash" | tr '[:upper:]' '[:lower:]')"
 
 if command -v sha256sum >/dev/null 2>&1; then
   actual_hash="$(sha256sum "$binary_path" | awk '{print $1}')"

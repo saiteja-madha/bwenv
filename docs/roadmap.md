@@ -68,8 +68,23 @@ This roadmap records the Foundation milestone and tracks subsequent work.
 
 Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, Windows test cross-compilation and the Linux vulnerability scan passed. Native filesystem behavior on macOS and Windows remains for platform verification.
 
+## v2.0.0 · Release preparation
+
+- [x] Validate required and non-empty values before execution when rules are configured.
+- [x] Support example-based rules, selective validation and names-only template output.
+- [x] Add security regressions for symlinked inputs, overwrite behavior and value redaction.
+- [x] Build all five release targets, generate and verify their checksums, and generate the stable Homebrew formula and distribution notices.
+- [x] Verify installer, command and distribution fixtures and document local development, CI and Compose examples.
+- [ ] Run maintainer acceptance against an authorized disposable Bitwarden project.
+- [ ] Publish the authorized release and test installation against its hosted assets.
+
+### Release preparation verification
+
+- Linux unit and race tests, Go 1.25.0 tests, vet, linters, module verification, documentation links, and the BWS 2.1.0 help contract passed.
+- A built CLI with fake BWS passed an offline workflow covering diff, dry run, push, pull, export, templates, required-key validation and execution. Windows and macOS binaries and tests cross-compiled. Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
+- The five binary checksums verified and the generated Homebrew formula passed Ruby syntax validation. Native Windows and macOS execution, a native Homebrew installation and hosted CodeQL remain unverified. The maintainer can follow the [live acceptance procedure](testing.md#maintainer-acceptance-with-bitwarden).
+
 ## Subsequent milestones
 
-- [ ] v2.0.0 · Validation, templates, authorized live verification and public distribution.
 - [ ] v2.1.0 · Advanced application operations and SDK evaluation.
 - [ ] v2.2.0 · Terminal UI.

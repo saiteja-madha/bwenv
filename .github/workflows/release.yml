@@ -33,9 +33,8 @@ jobs:
       - name: Smoke test Linux binary
         run: ./dist/bwsenv-linux-amd64 version
 
-      - name: Generate checksums
-        working-directory: dist
-        run: sha256sum bwsenv-* > checksums.txt
+      - name: Generate checksums and distribution notices
+        run: make checksums notices
 
       - name: Attest release binaries
         uses: actions/attest@v4

@@ -8,7 +8,7 @@ Push, diff and pull work with the selected application's own keys. Export uses t
     bwsenv pull --file .env.local
     bwsenv export --include-shared
 
-Push and diff use an explicit `--file`, the configured dotenv path, or `.env` in the current directory. Use `--file -` for standard input. Diff reports local-only, remote-only, changed and unchanged keys. Use `diff --json` for automation.
+Push and diff use an explicit `--file`, the configured dotenv path, or `.env` in the current directory. Use `--file -` for standard input. Input files must be regular files and the final filename cannot be a symbolic link. Diff reports local-only, remote-only, changed and unchanged keys. Use `diff --json` for automation.
 
 Push parses the entire input before authentication. It creates local-only keys, updates changed keys, skips unchanged keys and preserves remote-only keys. `--prune` authorizes deleting remote-only app keys after successful upserts. An empty input with `--prune` targets every app-owned key. Preview with `--dry-run` first. Remote writes are sequential and can partially complete. A failed operation may have reached Bitwarden, so inspect the project before retrying.
 

@@ -69,3 +69,18 @@ func TestPullAndExportOwnership(t *testing.T) {
 		t.Fatalf("export scope: %v", err)
 	}
 }
+
+func TestPushRejectsSymlinkedInputBeforeRemoteRead(t *testing.T) {
+	h, f := secretHarness(t)
+	target := filepath.Join(h.dir, "elsewhere")
+	link := filepath.Join(h.dir, ".env")
+	if err := os.WriteFile(target, []byte("APP=private-fixture\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("symlink creation unavailable")
+	}
+	if _, err := h.run(t, "push", "--file", link); err == nil || f.listID != "" {
+		t.Fatalf("symlinked input reached remote: %v", err)
+	}
+}

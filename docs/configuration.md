@@ -48,7 +48,7 @@ required = ["DATABASE_URL"]
 non_empty = ["DATABASE_URL"]
 ```
 
-The optional dotenv table records a relative path only. The optional validation table records variable names for the planned validation workflow. Both schemas reject unknown fields, duplicates and invalid values. Machine tokens belong in the native keychain or the environment.
+The optional dotenv table records a relative path only. The optional validation table records required and non-empty names for [validation](validation.md). Both schemas reject unknown fields, duplicates and invalid values. Machine tokens belong in the native keychain or the environment.
 
 Review a repository's configuration before running `bwsenv trust` from its directory. Trust binds the canonical directory to the exact file contents. A moved or edited file requires new approval. `--no-local` ignores repository configuration and is appropriate for CI and other explicit invocations.
 

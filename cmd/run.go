@@ -12,8 +12,8 @@ import (
 
 func newRunCommand(d dependencies) *cobra.Command {
 	var selection selectionFlags
-	var only, exclude, shell string
-	var clean bool
+	var only, exclude, shell, requirements string
+	var clean, validateSelected bool
 	command := action("run -- COMMAND [ARG...]", "Run a command with an injected application environment", cobra.ArbitraryArgs,
 		func(c *cobra.Command, args []string) error {
 			if c.ArgsLenAtDash() != 0 || len(args) == 0 {
@@ -40,6 +40,13 @@ func newRunCommand(d dependencies) *cobra.Command {
 			if selected.App == "" {
 				return errors.New("no application selected. Use --app or initialize local configuration")
 			}
+			if validateSelected && only == "" && exclude == "" {
+				return errors.New("--validate-selected requires --only or --exclude")
+			}
+			rules, err := loadRequirements(c, selected.Validation, requirements, false)
+			if err != nil {
+				return err
+			}
 			client, token, err := d.secretsFor(c, selected)
 			if err != nil {
 				return err
@@ -56,6 +63,12 @@ func newRunCommand(d dependencies) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if validateSelected {
+				rules = rules.selected(filter)
+			}
+			if err := rules.check(env); err != nil {
+				return err
+			}
 			return process.Execute(child, env, c.InOrStdin(), c.OutOrStdout(), c.ErrOrStderr())
 		})
 	selection.bind(command)
@@ -63,5 +76,7 @@ func newRunCommand(d dependencies) *cobra.Command {
 	command.Flags().StringVar(&exclude, "exclude", "", "Do not inject these comma-separated keys")
 	command.Flags().BoolVar(&clean, "clean", false, "Start with a clean environment")
 	command.Flags().StringVar(&shell, "shell", "", "Execute one command string with this shell")
+	command.Flags().StringVar(&requirements, "requirements", "", "Read required names from this dotenv template")
+	command.Flags().BoolVar(&validateSelected, "validate-selected", false, "Limit validation to keys selected by the injection filters")
 	return command
 }

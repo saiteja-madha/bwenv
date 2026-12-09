@@ -23,6 +23,7 @@ type Context struct {
 	IncludeShared bool              `json:"include_shared"`
 	Dotenv        string            `json:"dotenv"`
 	Source        map[string]string `json:"source"`
+	Validation    Validation        `json:"-"`
 }
 
 // Resolve applies CLI, environment, trusted local, then global precedence.
@@ -37,6 +38,7 @@ func Resolve(g Global, local *LocalFile, cli, env Selection) (Context, error) {
 	}
 	if local != nil {
 		app := local.Config
+		out.Validation = app.Validation
 		project, out.App, out.IncludeShared, out.Dotenv = app.Project, app.App, app.IncludeShared, app.Dotenv.File
 		for _, field := range []string{"project", "app", "include_shared"} {
 			out.Source[field] = "local"
