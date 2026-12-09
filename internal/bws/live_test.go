@@ -370,8 +370,7 @@ func (s liveSuite) checkWire(t *testing.T, id string) {
 		{"secret list", []string{"secret", "list", "--", s.primary}, []string{"object", "id", "organizationId", "projectId", "key", "value", "note", "creationDate", "revisionDate"}, true},
 		{"secret get", []string{"secret", "get", "--", id}, []string{"object", "id", "organizationId", "projectId", "key", "value", "note", "creationDate", "revisionDate"}, false},
 	} {
-		args := append([]string{"--output", "json", "--color", "no"}, request.args...)
-		data, err := client.run(s.ctx, request.name, args...)
+		data, err := client.run(s.ctx, request.name, request.args...)
 		if err != nil {
 			t.Fatalf("cannot inspect %s response", request.name)
 		}
