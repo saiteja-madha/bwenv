@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +65,11 @@ func TestLiveBitwarden(t *testing.T) {
 		t.Fatal("cannot build CLI for live testing")
 	}
 	s.assertProjectScope(t)
+	for _, project := range []string{s.primary, s.isolation} {
+		if slices.ContainsFunc(s.safeList(t, s.writer, project), s.owned) {
+			t.Fatal("fixture names already exist")
+		}
+	}
 	t.Logf("fixture namespace %s", s.app)
 	t.Cleanup(func() { s.cleanup(t) })
 
@@ -143,7 +149,7 @@ func (s liveSuite) run(t *testing.T, token, project, input string, status int, a
 		// Classify a known public diagnostic without emitting any raw output.
 		message := "unrecognized diagnostic"
 		for _, known := range []string{"cannot read project secrets", "could not confirm secret write", "could not confirm secret deletion",
-			"cannot authenticate or discover projects", "cannot start child process", "cannot resolve command executable",
+			"cannot authenticate or discover projects", "the machine account cannot access the selected Bitwarden project", "cannot start child process", "cannot resolve command executable",
 			"dotenv destination", "validation failed", "Invalid command or command failed"} {
 			if strings.Contains(stderr.String(), known) {
 				message = known
@@ -241,7 +247,9 @@ func (s liveSuite) permissions(t *testing.T) {
 	s.run(t, s.reader, s.primary, s.fixture+"-denied", 1, "set", "VALUE", "--stdin")
 	s.run(t, s.reader, s.primary, "", 1, "unset", "VALUE", "--yes")
 	s.run(t, s.reader, s.isolation, "", 1, "doctor")
-	s.run(t, s.reader, s.isolation, "", 1, "list")
+	if _, diagnostic := s.run(t, s.reader, s.isolation, "", 1, "list"); !strings.Contains(diagnostic, ErrProjectAccess.Error()) {
+		t.Fatal("inaccessible empty list did not report project access denial")
+	}
 	out, _ = s.run(t, s.writer, s.primary, "", 0, "get", "VALUE")
 	if out != s.fixture+"-updated" {
 		t.Fatal("denied write altered the primary value")
@@ -256,6 +264,9 @@ func (s liveSuite) permissions(t *testing.T) {
 func (s liveSuite) runtime(t *testing.T) {
 	s.run(t, s.writer, s.primary, s.fixture+"-shared", 0, "set", s.shared, "--shared", "--stdin")
 	s.run(t, s.writer, s.isolation, s.fixture+"-isolated", 0, "set", s.shared, "--shared", "--stdin")
+	if _, diagnostic := s.run(t, s.reader, s.isolation, "", 1, "list", "--include-shared"); !strings.Contains(diagnostic, ErrProjectAccess.Error()) {
+		t.Fatal("reader could not confirm access denial after the isolation project was seeded")
+	}
 	s.run(t, s.writer, s.primary, "", 1, "get", s.shared)
 	out, _ := s.run(t, s.writer, s.primary, "", 0, "get", s.shared, "--include-shared")
 	if out != s.fixture+"-shared" {
@@ -362,13 +373,14 @@ func (s liveSuite) checkWire(t *testing.T, id string) {
 	t.Helper()
 	client := s.backend(s.writer)
 	for _, request := range []struct {
-		name         string
-		args, fields []string
-		list         bool
+		name    string
+		args    []string
+		fixture string
+		list    bool
 	}{
-		{"project list", []string{"project", "list"}, []string{"object", "id", "organizationId", "name", "creationDate", "revisionDate"}, true},
-		{"secret list", []string{"secret", "list", "--", s.primary}, []string{"object", "id", "organizationId", "projectId", "key", "value", "note", "creationDate", "revisionDate"}, true},
-		{"secret get", []string{"secret", "get", "--", id}, []string{"object", "id", "organizationId", "projectId", "key", "value", "note", "creationDate", "revisionDate"}, false},
+		{"project list", []string{"project", "list"}, "testdata/bws-2.1.0-project-list.json", true},
+		{"secret list", []string{"secret", "list", "--", s.primary}, "testdata/bws-2.1.0-secret-list.json", true},
+		{"secret get", []string{"secret", "get", "--", id}, "testdata/bws-2.1.0-secret-list.json", false},
 	} {
 		data, err := client.run(s.ctx, request.name, request.args...)
 		if err != nil {
@@ -385,17 +397,26 @@ func (s liveSuite) checkWire(t *testing.T, id string) {
 		if err != nil || len(records) == 0 {
 			t.Fatalf("unexpected %s response envelope", request.name)
 		}
-		present := make([]string, 0, len(request.fields))
-		for _, field := range request.fields {
-			if _, ok := records[0][field].(string); ok {
-				present = append(present, field)
+		fixtureBytes, err := os.ReadFile(request.fixture)
+		if err != nil {
+			t.Fatal("observed wire fixture is missing")
+		}
+		var fixture []map[string]any
+		if err := json.Unmarshal(fixtureBytes, &fixture); err != nil || len(fixture) != 1 {
+			t.Fatal("observed wire fixture is invalid")
+		}
+		fields := make([]string, 0, len(fixture[0]))
+		for field := range fixture[0] {
+			fields = append(fields, field)
+		}
+		sort.Strings(fields)
+		for _, record := range records {
+			for _, field := range fields {
+				if _, ok := record[field].(string); !ok {
+					t.Fatalf("%s response lacks an expected string field (%s)", request.name, field)
+				}
 			}
 		}
-		t.Logf("%s string fields: %s", request.name, strings.Join(present, ", "))
-		for _, field := range []string{"id", request.fields[3]} {
-			if !slices.Contains(present, field) {
-				t.Fatalf("%s required field is absent or not a string", request.name)
-			}
-		}
+		t.Logf("%s matches sanitized response fields: %s", request.name, strings.Join(fields, ", "))
 	}
 }

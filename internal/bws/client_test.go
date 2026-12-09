@@ -89,7 +89,13 @@ func TestBWSHelperProcess(t *testing.T) {
 		_, _ = os.Stdout.WriteString("unsafe upstream stdout: explicit-token")
 		os.Exit(7)
 	}
-	_, _ = os.Stdout.WriteString(os.Getenv("BWSENV_HELPER_STDOUT"))
+	response := os.Getenv("BWSENV_HELPER_STDOUT")
+	if len(args) >= 10 && args[8] == "project" {
+		if projects, ok := os.LookupEnv("BWSENV_HELPER_PROJECT_STDOUT"); ok {
+			response = projects
+		}
+	}
+	_, _ = os.Stdout.WriteString(response)
 	os.Exit(0)
 }
 
@@ -194,11 +200,12 @@ func TestSecretSubprocessContracts(t *testing.T) {
 	if got := capture().Args; !slices.Equal(got, []string{"secret", "delete", "--", "id-1", "id-2"}) {
 		t.Fatalf("delete args = %v", got)
 	}
-	t.Setenv("BWSENV_HELPER_STDOUT", "[]")
-	if _, err := client.ListSecrets(ctx, "project-id"); err != nil {
+	const project = "e325ea69-a3ab-4dff-836f-b02e013fe530"
+	t.Setenv("BWSENV_HELPER_STDOUT", `[{"projectId":"`+project+`","id":"e325ea69-a3ab-4dff-836f-b02e013fe531","key":"photos__TOKEN","value":"synthetic"}]`)
+	if _, err := client.ListSecrets(ctx, project); err != nil {
 		t.Fatal(err)
 	}
-	if got := capture().Args; !slices.Equal(got, []string{"secret", "list", "--", "project-id"}) {
+	if got := capture().Args; !slices.Equal(got, []string{"secret", "list", "--", project}) {
 		t.Fatalf("list args = %v", got)
 	}
 }
@@ -268,5 +275,41 @@ func TestSecretListVerifiesProjectAndIdentifiers(t *testing.T) {
 		} else if err == nil || strings.Contains(err.Error(), "private-value") {
 			t.Fatalf("unsafe or unexpected list result: %v", err)
 		}
+	}
+}
+
+func TestEmptySecretListRequiresProjectAccess(t *testing.T) {
+	const project = "e325ea69-a3ab-4dff-836f-b02e013fe530"
+	client, _ := fixtureClient(t, Options{}, "[]", nil)
+	t.Setenv("BWSENV_HELPER_PROJECT_STDOUT", "[]")
+	if _, err := client.ListSecrets(context.Background(), project); !errors.Is(err, ErrProjectAccess) {
+		t.Fatalf("inaccessible empty response: %v", err)
+	}
+	t.Setenv("BWSENV_HELPER_PROJECT_STDOUT", `[{"id":"`+project+`","name":"Fixture"}]`)
+	result, err := client.ListSecrets(context.Background(), project)
+	if err != nil || result == nil || len(result) != 0 {
+		t.Fatalf("authorized empty response = %v, %v", result, err)
+	}
+}
+
+func TestSanitizedBWS21WireFixtures(t *testing.T) {
+	project, err := os.ReadFile("testdata/bws-2.1.0-project-list.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	secret, err := os.ReadFile("testdata/bws-2.1.0-secret-list.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, _ := fixtureClient(t, Options{}, string(secret), nil)
+	t.Setenv("BWSENV_HELPER_PROJECT_STDOUT", string(project))
+	projects, err := client.ListProjects(context.Background())
+	if err != nil || len(projects) != 1 {
+		t.Fatalf("cannot parse observed project shape: %v", err)
+	}
+	records, err := client.ListSecrets(context.Background(), projects[0].ID)
+	if err != nil || len(records) != 1 || records[0].Key != "fixture__PLACEHOLDER" ||
+		records[0].Value != "<redacted>" || records[0].RevisionDate == "" {
+		t.Fatalf("cannot parse observed secret shape: %v", err)
 	}
 }

@@ -152,6 +152,9 @@ func subprocessEnv(base []string, token string) []string {
 	return env
 }
 
+// ErrProjectAccess indicates that the selected project is not visible to the machine account.
+var ErrProjectAccess = errors.New("the machine account cannot access the selected Bitwarden project")
+
 // ListSecrets returns every secret in one project.
 func (c *Client) ListSecrets(ctx context.Context, projectID string) ([]Secret, error) {
 	output, err := c.run(ctx, "secret list", "secret", "list", "--", projectID)
@@ -169,6 +172,21 @@ func (c *Client) ListSecrets(ctx context.Context, projectID string) ([]Secret, e
 			return nil, errors.New("invalid or out-of-project record in bws secret list response")
 		}
 		seen[id] = true
+	}
+
+	// BWS can return [] with exit status zero for an inaccessible project.
+	// Only accept an empty result after checking the project discovery response.
+	if len(secrets) == 0 {
+		projects, err := c.ListProjects(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, project := range projects {
+			if strings.EqualFold(project.ID, projectID) {
+				return secrets, nil
+			}
+		}
+		return nil, ErrProjectAccess
 	}
 
 	return secrets, nil

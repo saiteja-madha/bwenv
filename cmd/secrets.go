@@ -37,6 +37,9 @@ func (d dependencies) secretsFor(c *cobra.Command, selected config.Context) (sec
 
 func readProject(ctx context.Context, client secretClient, selected config.Context) ([]bws.Secret, error) {
 	secrets, err := client.ListSecrets(ctx, selected.ProjectID)
+	if errors.Is(err, bws.ErrProjectAccess) {
+		return nil, bws.ErrProjectAccess
+	}
 	if err != nil {
 		return nil, errors.New("cannot read project secrets. Check project access, authentication and the network")
 	}
