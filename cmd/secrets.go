@@ -259,17 +259,7 @@ func newWriteSecretCommand(d dependencies, remove bool) *cobra.Command {
 			}
 			return nil
 		}
-		var stored bws.Secret
-		if id == "" {
-			stored, err = client.CreateSecret(c.Context(), fullKey, value, selected.ProjectID, "")
-		} else {
-			stored, err = client.EditSecret(c.Context(), id, bws.EditRequest{Value: &value})
-		}
-		if err != nil || stored.Value != value || stored.Key != fullKey ||
-			!strings.EqualFold(stored.ProjectID, selected.ProjectID) || (id != "" && !strings.EqualFold(stored.ID, id)) {
-			return errors.New("could not confirm secret write. Check project state before retrying")
-		}
-		return nil
+		return writeSecret(c.Context(), client, selected.ProjectID, fullKey, id, value)
 	})
 	scope.bind(command)
 	if remove {
@@ -278,6 +268,21 @@ func newWriteSecretCommand(d dependencies, remove bool) *cobra.Command {
 		command.Flags().BoolVar(&stdin, "stdin", false, "Read the exact secret value from standard input")
 	}
 	return command
+}
+
+func writeSecret(ctx context.Context, client secretClient, projectID, key, id, value string) error {
+	var stored bws.Secret
+	var err error
+	if id == "" {
+		stored, err = client.CreateSecret(ctx, key, value, projectID, "")
+	} else {
+		stored, err = client.EditSecret(ctx, id, bws.EditRequest{Value: &value})
+	}
+	if err != nil || stored.Value != value || stored.Key != key ||
+		!strings.EqualFold(stored.ProjectID, projectID) || (id != "" && !strings.EqualFold(stored.ID, id)) {
+		return errors.New("could not confirm secret write. Check project state before retrying")
+	}
+	return nil
 }
 
 const maxSecretInput = 1 << 20

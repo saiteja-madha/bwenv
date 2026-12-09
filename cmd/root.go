@@ -34,6 +34,7 @@ func rootCommand(d dependencies) *cobra.Command {
 	root.AddCommand(newVersionCommand(), newSetupCommand(d), newInitCommand(d), newTrustCommand(d),
 		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d), newAppCommand(d), newRunCommand(d))
 	root.AddCommand(newSecretCommands(d)...)
+	root.AddCommand(newSyncCommand(d, false), newSyncCommand(d, true), newPullCommand(d), newExportCommand(d))
 	return root
 }
 

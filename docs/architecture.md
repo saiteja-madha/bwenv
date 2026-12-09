@@ -10,6 +10,7 @@ See [ADR 0004](decisions/0004-v2-foundation.md) for the Foundation and [ADR 0005
 - `internal/credential` is the native token-storage boundary and maps keychain errors to safe messages.
 - `internal/environment` validates and maps `<app>__<KEY>`. Application names match `^[a-z0-9][a-z0-9-]*$`. Environment keys match `^[A-Za-z_][A-Za-z0-9_]*$`. The first double underscore separates the namespace from the key. `shared` is reserved for explicit shared operations. The reusable merge logic detects duplicate keys within a selected namespace and gives app values precedence over shared values.
 - `internal/process` resolves child executables, overlays selected environment entries, and handles process status and signals.
+- `internal/dotenv` owns literal parsing, sorted rendering, comparison and guarded plaintext file installation.
 - `internal/output` contains reusable output formatting and dotenv rendering. Command-level selection and disclosure policy belong to the future caller.
 
 ## Dependencies

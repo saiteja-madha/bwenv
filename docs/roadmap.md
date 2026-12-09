@@ -58,8 +58,18 @@ This roadmap records the Foundation milestone and tracks subsequent work.
 - A built CLI smoke test with fake BWS verified metadata output, exact stdin writes, machine-token isolation and child exit status. Govulncheck reported no vulnerabilities for the Linux, Windows and macOS targets checked.
 - Live Bitwarden, native Windows and macOS runtime behavior, Homebrew installation and hosted CodeQL were outside local verification.
 
+## v2.0.0-beta.1 · Dotenv lifecycle
+
+- [x] Resolve dotenv inputs and implement literal, round-trip parsing.
+- [x] Implement push, pull, diff and export with app-owned synchronization.
+- [x] Cover dry runs, explicit pruning, partial failures and value-free comparisons.
+- [x] Protect plaintext destinations and require overwrite authorization.
+- [x] Verify and record milestone results.
+
+Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, Windows test cross-compilation and the Linux vulnerability scan passed. Native filesystem behavior on macOS and Windows remains for platform verification.
+
 ## Subsequent milestones
-- [ ] beta.1 · Dotenv synchronization and safe file handling.
+
 - [ ] v2.0.0 · Validation, templates, authorized live verification and public distribution.
 - [ ] v2.1.0 · Advanced application operations and SDK evaluation.
 - [ ] v2.2.0 · Terminal UI.

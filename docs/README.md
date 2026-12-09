@@ -3,6 +3,8 @@
 - [Implementation roadmap](roadmap.md) records audit findings and milestone acceptance criteria.
 - [Secrets and runtime execution](secrets-and-run.md) covers scoped operations and child environments.
 - [ADR 0006](decisions/0006-secrets-and-execution.md) records secret visibility and execution decisions.
+- [Dotenv lifecycle](dotenv.md) covers push, pull, diff, and export.
+- [ADR 0007](decisions/0007-dotenv.md) records dotenv and file handling decisions.
 - [CLI reference](reference/cli.md) covers the Foundation command surface.
 - [Configuration and authentication](configuration.md) covers setup, project mappings, trust and automation.
 - [Architecture](architecture.md) describes the implementation and dependencies.
