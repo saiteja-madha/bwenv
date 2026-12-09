@@ -2,8 +2,10 @@
 
 - [Implementation roadmap](roadmap.md) records audit findings and milestone acceptance criteria.
 - [CLI reference](reference/cli.md) covers the Foundation command surface.
+- [Configuration and authentication](configuration.md) covers setup, project mappings, trust and automation.
 - [Architecture](architecture.md) describes the implementation and dependencies.
 - [ADR 0004](decisions/0004-v2-foundation.md) records the Foundation design decisions.
+- [ADR 0005](decisions/0005-config-auth.md) records configuration, credential and trust decisions.
 - [Security](security.md) describes the BWS trust boundary and storage migration.
 - [Reporting a vulnerability](../SECURITY.md) explains how to report security issues privately.
 - [Testing](testing.md) covers offline verification and upstream compatibility.

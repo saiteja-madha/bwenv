@@ -6,7 +6,7 @@
 
 bwsenv is an independent open-source CLI for organizing application-scoped environment variables in [Bitwarden Secrets Manager](https://bitwarden.com/help/secrets-manager-cli/). Keys such as `immich__DB_PASSWORD` and `shared__TZ` can coexist in one physical project.
 
-Foundation provides the namespace model, the internal project discovery adapter and the CLI utilities. Setup, secret management and execution are tracked in the [roadmap](docs/roadmap.md).
+The current milestone supports project discovery, local configuration and native credential storage. See the [configuration guide](docs/configuration.md) to run setup and check access. Secret management and runtime injection remain on the [roadmap](docs/roadmap.md).
 
 ## Build from source
 
@@ -16,6 +16,6 @@ Foundation provides the namespace model, the internal project discovery adapter 
     ./bwsenv version
     ./bwsenv --help
 
-Build from the checkout containing the Foundation changes. Published v1 artifacts belong to the previous product name and CLI.
+Build from the checkout containing the current milestone. Published v1 artifacts belong to the previous product name and CLI.
 
 See the [documentation index](docs/README.md), [security model](docs/security.md) and [contribution guide](CONTRIBUTING.md). bwsenv is unaffiliated with Bitwarden.

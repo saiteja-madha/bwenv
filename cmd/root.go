@@ -2,6 +2,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
@@ -17,7 +18,9 @@ var (
 	Date = "unknown"
 )
 
-func newRootCommand() *cobra.Command {
+func newRootCommand() *cobra.Command { return rootCommand(defaultDependencies()) }
+
+func rootCommand(d dependencies) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "bwsenv",
 		Short:         "App-scoped environments backed by Bitwarden Secrets Manager",
@@ -27,14 +30,20 @@ func newRootCommand() *cobra.Command {
 	}
 	root.InitDefaultVersionFlag()
 	root.Flags().Lookup("version").Shorthand = "V"
-	root.AddCommand(newVersionCommand())
+	root.AddCommand(newVersionCommand(), newSetupCommand(d), newInitCommand(d), newTrustCommand(d),
+		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d))
 	return root
 }
 
 // Execute runs the CLI and returns a process exit code.
 func Execute() int {
 	if err := newRootCommand().Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, "Invalid command or command failed. See bwsenv --help.")
+		var safe diagnosticError
+		if errors.As(err, &safe) {
+			fmt.Fprintln(os.Stderr, safe.Error())
+		} else {
+			fmt.Fprintln(os.Stderr, "Invalid command or command failed. See bwsenv --help.")
+		}
 		return 1
 	}
 	return 0

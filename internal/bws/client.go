@@ -75,11 +75,11 @@ func (c *Client) run(ctx context.Context, operation string, args ...string) ([]b
 	binary := "bws"
 	command := c.command
 	if command == nil {
-		resolved, err := exec.LookPath(binary)
-		if err != nil || !filepath.IsAbs(resolved) {
-			return nil, errors.New("official bws executable not found on an absolute PATH entry")
+		var err error
+		binary, err = findExecutable()
+		if err != nil {
+			return nil, err
 		}
-		binary = resolved
 		command = exec.CommandContext
 	}
 

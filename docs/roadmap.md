@@ -26,9 +26,24 @@ This roadmap records the Foundation milestone and tracks subsequent work.
 - The official BWS 2.1.0 help contract, fake subprocess tests, installer checksum fixture and Homebrew formula fixtures passed. Native Homebrew installation and hosted CodeQL were unavailable in the local Linux environment.
 - Govulncheck on Go 1.26.12 found no vulnerabilities. The scanner could not load Go 1.27.5 standard-library sources. Live Bitwarden verification remains a later milestone and requires authorized isolated resources.
 
+## v2.0.0-alpha.2 · Configuration and authentication
+
+- [x] Load and validate strict, versioned global and local TOML. Serialize global writes and protect local config from overwrite.
+- [x] Resolve CLI, environment, trusted local and global settings into a coherent project and region context.
+- [x] Resolve and manage native credential references with optional external tokens for headless use.
+- [x] Implement interactive setup and init, local project mappings, trust approval, status and doctor.
+- [x] Cover trust, strict schema failures, redaction, keychain errors, headless use and project access with offline tests.
+- [x] Complete verification and document any limitations.
+
+### Configuration and authentication verification
+
+- Unit and race tests, Go 1.25.0 tests, vet, golangci-lint, ShellCheck, actionlint, module integrity, documentation links and distribution fixtures passed.
+- The BWS 2.1.0 help contract and all five release builds passed. Non-native test packages cross-compiled. A Linux pseudo-terminal smoke test exercised setup, masked token entry, init and doctor using a fake BWS executable.
+- Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
+- Live Bitwarden, native keychain round trips, native Homebrew installation and hosted CodeQL were outside local verification. See [ADR 0005](decisions/0005-config-auth.md) for platform and routing decisions.
+
 ## Subsequent milestones
 
-- [ ] alpha.2 · Configuration, credentials, setup, init, status and doctor.
 - [ ] alpha.3 · Application and secret commands, shared settings and runtime injection.
 - [ ] beta.1 · Dotenv synchronization and safe file handling.
 - [ ] v2.0.0 · Validation, templates, authorized live verification and public distribution.

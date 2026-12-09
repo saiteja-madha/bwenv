@@ -10,7 +10,15 @@ A private temporary profile contains only the approved US or EU API and identity
 
 BWS gets a 30-second deadline or the caller's shorter deadline. Standard error is discarded on success and failure. Errors report fixed operation names and failure classes, with a process status when available. Diagnostics exclude subprocess arguments and response bodies. The adapter does not retry failed operations or persist tokens or decrypted secrets. A temporary profile left by abrupt process termination contains routing metadata only.
 
-**Process argument exposure.** Official BWS create and edit operations require values in process arguments. Local process inspection can reveal them even when a future bwsenv prompt masks input. Foundation exposes no write command.
+**Process argument exposure.** Official BWS create and edit operations require values in process arguments. Local process inspection can reveal them even when a future bwsenv prompt masks input. Application secret writes are outside this milestone.
+
+## Configuration and keychains
+
+Global configuration stores project UUIDs, credential aliases and fixed Bitwarden cloud regions. Repository configuration can select an existing project alias only after its path and exact contents have been trusted. The parser rejects credential, token and server URL fields in local configuration. Use `--no-local` for explicit automation. A checksum records which bytes the user approved. Global configuration and the local execution environment remain under the user's control.
+
+Interactive input disables terminal echo. Tokens are passed to BWS in its subprocess environment and are never written by bwsenv as plaintext files. Opt-in storage uses the platform's credential service. macOS uses a bounded invocation of the system `security` executable, with keychain writes sent through stdin. Windows uses Credential Manager. Linux uses Secret Service over an existing session bus identified by `DBUS_SESSION_BUS_ADDRESS`. bwsenv does not launch a bus. If it is unavailable, supply the token externally. Removing a local token leaves the Bitwarden token active until it is revoked there.
+
+The supported routing choices are the US and EU Bitwarden cloud endpoints. A selected mapping and an explicit region must agree. Neither repository metadata nor inherited BWS routing variables can introduce an arbitrary endpoint.
 
 ## Legacy namespace migration
 
