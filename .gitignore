@@ -15,7 +15,7 @@
 go.work
 
 # Build outputs
-bwenv
+bwsenv
 dist/
 
 # IDE files

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
-  <title id="title">bwenv</title>
+  <title id="title">bwsenv</title>
   <desc id="desc">A terminal prompt connected to a secure environment vault</desc>
   <defs>
     <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">

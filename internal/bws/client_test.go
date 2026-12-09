@@ -3,271 +3,244 @@ package bws
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
-	"strconv"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
-func TestValidateValue(t *testing.T) {
-	tests := []struct {
-		name    string
-		value   string
-		wantErr bool
-	}{
-		{"empty", "", false},
-		{"leading dash", "--password", false},
-		{"unicode", "héllo 日本語", false},
-		{"multiline", "line1\nline2", false},
-		{"equals", "foo=bar=baz", false},
-		{"null", "secret\x00hidden", true},
+type invocation struct {
+	Args   []string
+	Config string
+	Env    []string
+}
+
+func fixtureClient(t *testing.T, options Options, output string, trace *strings.Builder) (*Client, func() invocation) {
+	t.Helper()
+	capture := filepath.Join(t.TempDir(), "invocation.json")
+	t.Setenv("BWSENV_HELPER_CAPTURE", capture)
+	t.Setenv("BWSENV_HELPER_STDOUT", output)
+	client := NewClient(options, nil)
+	if trace != nil {
+		client.trace = trace
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateValue(tt.value)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("validateValue() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
+	client.command = func(ctx context.Context, _ string, args ...string) *exec.Cmd {
+		return exec.CommandContext(ctx, os.Args[0], append([]string{"-test.run=^TestBWSHelperProcess$", "--"}, args...)...)
+	}
+	return client, func() invocation {
+		t.Helper()
+		data, err := os.ReadFile(capture)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got invocation
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Args) < 8 {
+			t.Fatalf("missing global args: %v", got.Args)
+		}
+		prefix := []string{"--config-file", got.Args[1], "--profile", "bwsenv", "--output", "json", "--color", "no"}
+		if !slices.Equal(got.Args[:8], prefix) {
+			t.Fatalf("global args = %v", got.Args[:8])
+		}
+		if _, err := os.Stat(got.Args[1]); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("temporary config remains: %v", err)
+		}
+		got.Args = got.Args[8:]
+		return got
 	}
 }
 
-func TestCreateSecretSubprocessContract(t *testing.T) {
-	argsFile := t.TempDir() + "/args.json"
-	envFile := t.TempDir() + "/token"
-	t.Setenv("BWENV_HELPER_PROCESS", "1")
-	t.Setenv("BWENV_ARGS_FILE", argsFile)
-	t.Setenv("BWENV_ENV_FILE", envFile)
-	t.Setenv("BWS_ACCESS_TOKEN", "inherited-token")
-	client := NewClient(GlobalOptions{
-		AccessToken: "access-token",
-		ConfigFile:  "/tmp/config",
-		Profile:     "lab",
-		ServerURL:   "https://vault.example.test",
-	}, false, nil)
-	client.command = helperCommand
-	secret, err := client.CreateSecret(context.Background(), "photos__TOKEN", "--leading-dash", "project-id", "private note")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if secret.Key != "photos__TOKEN" || secret.Value != "--leading-dash" {
-		t.Fatalf("unexpected decoded secret: %#v", secret)
-	}
-	data, err := os.ReadFile(argsFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var got []string
-	if err := json.Unmarshal(data, &got); err != nil {
-		t.Fatal(err)
-	}
-	want := []string{
-		"--config-file", "/tmp/config",
-		"--profile", "lab",
-		"--server-url", "https://vault.example.test",
-		"--output", "json", "--color", "no",
-		"secret", "create", "--note=private note", "--",
-		"photos__TOKEN", "--leading-dash", "project-id",
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("bws args = %#v, want %#v", got, want)
-	}
-	token, err := os.ReadFile(envFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(token) != "access-token" {
-		t.Fatalf("BWS_ACCESS_TOKEN = %q", token)
-	}
-}
-
-func helperCommand(ctx context.Context, _ string, args ...string) *exec.Cmd {
-	helperArgs := append([]string{"-test.run=TestBWSHelperProcess", "--"}, args...)
-	return exec.CommandContext(ctx, os.Args[0], helperArgs...)
-}
-
-func TestBWSHelperProcess(_ *testing.T) {
-	if os.Getenv("BWENV_HELPER_PROCESS") != "1" {
+func TestBWSHelperProcess(t *testing.T) {
+	capture := os.Getenv("BWSENV_HELPER_CAPTURE")
+	if capture == "" {
 		return
 	}
-	separator := 0
-	for i, arg := range os.Args {
-		if arg == "--" {
-			separator = i + 1
-			break
-		}
+	if os.Getenv("BWSENV_HELPER_BLOCK") == "1" {
+		time.Sleep(10 * time.Second)
 	}
-	args := os.Args[separator:]
-	data, err := json.Marshal(args)
+	args := os.Args[3:]
+	config, err := os.ReadFile(args[1])
 	if err != nil {
-		os.Exit(2)
+		t.Fatal(err)
 	}
-	if err := os.WriteFile(os.Getenv("BWENV_ARGS_FILE"), data, 0o600); err != nil {
-		os.Exit(2)
-	}
-	if envFile := os.Getenv("BWENV_ENV_FILE"); envFile != "" {
-		if err := os.WriteFile(envFile, []byte(os.Getenv("BWS_ACCESS_TOKEN")), 0o600); err != nil {
-			os.Exit(2)
+	var env []string
+	for _, pair := range os.Environ() {
+		if strings.HasPrefix(strings.ToUpper(pair), "BWS_") {
+			env = append(env, pair)
 		}
 	}
-	if warning := os.Getenv("BWENV_HELPER_STDERR"); warning != "" {
-		_, _ = os.Stderr.WriteString(warning)
+	data, err := json.Marshal(invocation{Args: args, Config: string(config), Env: env})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if code := os.Getenv("BWENV_HELPER_EXIT"); code != "" {
-		exitCode, err := strconv.Atoi(code)
-		if err != nil {
-			os.Exit(2)
-		}
-		os.Exit(exitCode)
+	if err := os.WriteFile(capture, data, 0o600); err != nil {
+		t.Fatal(err)
 	}
-	if response := os.Getenv("BWENV_HELPER_STDOUT"); response != "" {
-		_, _ = os.Stdout.WriteString(response)
-		os.Exit(0)
+	_, _ = os.Stderr.WriteString("unsafe upstream: private-value private-note inherited-token explicit-token")
+	if os.Getenv("BWSENV_HELPER_FAIL") == "1" {
+		_, _ = os.Stdout.WriteString("unsafe upstream stdout: explicit-token")
+		os.Exit(7)
 	}
-	response := Secret{ID: "created", Key: "photos__TOKEN", Value: "--leading-dash"}
-	if err := json.NewEncoder(os.Stdout).Encode(response); err != nil {
-		os.Exit(2)
-	}
+	_, _ = os.Stdout.WriteString(os.Getenv("BWSENV_HELPER_STDOUT"))
 	os.Exit(0)
 }
 
-func TestSuccessfulStderrIsForwarded(t *testing.T) {
-	argsFile := t.TempDir() + "/args.json"
-	t.Setenv("BWENV_HELPER_PROCESS", "1")
-	t.Setenv("BWENV_ARGS_FILE", argsFile)
-	t.Setenv("BWENV_HELPER_STDERR", "bws warning\n")
-	var stderr strings.Builder
-	client := NewClient(GlobalOptions{}, false, &stderr)
-	client.command = helperCommand
-
-	if _, err := client.CreateSecret(context.Background(), "photos__TOKEN", "value", "project-id", ""); err != nil {
-		t.Fatal(err)
+func TestListProjectsSubprocessContract(t *testing.T) {
+	t.Setenv("BWS_ACCESS_TOKEN", "inherited-token")
+	t.Setenv("BWS_SERVER_URL", "https://ignored.example.test")
+	t.Setenv("BWS_CONFIG_FILE", "ignored")
+	t.Setenv("BWS_PROFILE", "ignored")
+	t.Setenv("bws_api_url", "https://ignored.example.test")
+	var trace strings.Builder
+	const uuid = "e325ea69-a3ab-4dff-836f-b02e013fe530"
+	client, capture := fixtureClient(t, Options{Region: "eu", AccessToken: "explicit-token"},
+		`[{"id":"`+uuid+`","name":"Development","organizationId":"ignored"}]`, &trace)
+	projects, err := client.ListProjects(context.Background())
+	if err != nil || !reflect.DeepEqual(projects, []Project{{ID: uuid, Name: "Development"}}) {
+		t.Fatalf("ListProjects = %v, %v", projects, err)
 	}
-	if stderr.String() != "bws warning\n" {
-		t.Fatalf("forwarded stderr = %q", stderr.String())
+	got := capture()
+	if !slices.Equal(got.Args, []string{"project", "list"}) || !slices.Equal(got.Env, []string{"BWS_ACCESS_TOKEN=explicit-token"}) {
+		t.Fatalf("unexpected invocation: %+v", got)
+	}
+	wantConfig := "[profiles.bwsenv]\nserver_api = \"https://api.bitwarden.eu\"\nserver_identity = \"https://identity.bitwarden.eu\"\nstate_opt_out = \"true\"\n"
+	if got.Config != wantConfig || trace.String() != "[bws] project list\n" {
+		t.Fatalf("managed profile or trace mismatch: %+v, %q", got, trace.String())
 	}
 }
 
-func TestGlobalArgs(t *testing.T) {
-	client := NewClient(GlobalOptions{
-		AccessToken: "token",
-		ConfigFile:  "/tmp/bws-config",
-		Profile:     "homelab",
-		ServerURL:   "https://vault.example.test",
-	}, false, nil)
-	want := []string{
-		"--config-file", "/tmp/bws-config",
-		"--profile", "homelab",
-		"--server-url", "https://vault.example.test",
+func TestProjectResponses(t *testing.T) {
+	for _, response := range []string{
+		`[]`, `null`, `{"token":"private-value"}`, `[null]`, `[{"id":"bad","name":"A"}]`,
+		`[{"id":"e325ea69-a3ab-4dff-836f-b02e013fe530","name":"A"},{"id":"E325EA69-A3AB-4DFF-836F-B02E013FE530","name":"B"}]`,
+	} {
+		client, _ := fixtureClient(t, Options{}, response, nil)
+		projects, err := client.ListProjects(context.Background())
+		if response == "[]" {
+			if err != nil || projects == nil || len(projects) != 0 {
+				t.Fatalf("empty project list = %v, %v", projects, err)
+			}
+		} else if err == nil || strings.Contains(err.Error(), "private-value") {
+			t.Fatalf("expected a safe error for %q, got %v", response, err)
+		}
 	}
-	if got := client.globalArgs(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("globalArgs() = %#v, want %#v", got, want)
-	}
+}
+
+func TestBWSFailureAndTimeout(t *testing.T) {
+	t.Run("exit status and redaction", func(t *testing.T) {
+		t.Setenv("BWSENV_HELPER_FAIL", "1")
+		var trace strings.Builder
+		client, capture := fixtureClient(t, Options{AccessToken: "explicit-token"}, "", &trace)
+		_, err := client.CreateSecret(context.Background(), "photos__TOKEN", "private-value", "project-id", "private-note")
+		var exit *CommandError
+		if !errors.As(err, &exit) || exit.Code != 7 || err.Error() != "bws secret create failed (exit status 7)" {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if trace.String() != "[bws] secret create\n" {
+			t.Fatalf("unexpected trace: %q", trace.String())
+		}
+		capture()
+	})
+	t.Run("internal deadline", func(t *testing.T) {
+		t.Setenv("BWSENV_HELPER_BLOCK", "1")
+		client, _ := fixtureClient(t, Options{}, "", nil)
+		client.timeout = 100 * time.Millisecond
+		if _, err := client.ListProjects(context.Background()); !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("expected timeout, got %v", err)
+		}
+	})
+	t.Run("caller cancellation", func(t *testing.T) {
+		client, _ := fixtureClient(t, Options{}, "", nil)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if _, err := client.ListProjects(ctx); !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected cancellation, got %v", err)
+		}
+	})
 }
 
 func TestSecretSubprocessContracts(t *testing.T) {
-	tests := []struct {
-		name     string
-		response string
-		call     func(*Client) error
-		want     []string
-	}{
-		{
-			name:     "list",
-			response: "[]\n",
-			call: func(client *Client) error {
-				_, err := client.ListSecrets(context.Background(), "project-id")
-				return err
-			},
-			want: []string{"secret", "list", "project-id", "--output", "json", "--color", "no"},
-		},
-		{
-			name:     "edit",
-			response: `{"id":"id","key":"photos__NEW","value":"value"}` + "\n",
-			call: func(client *Client) error {
-				key, value, note := "photos__NEW", "value", "note"
-				_, err := client.EditSecret(context.Background(), "id", EditRequest{
-					Key: &key, Value: &value, Note: &note,
-				})
-				return err
-			},
-			want: []string{
-				"secret", "edit", "id", "--key", "photos__NEW",
-				"--value=value", "--note=note", "--output", "json", "--color", "no",
-			},
-		},
-		{
-			name:     "delete",
-			response: "2 secrets deleted successfully.\n",
-			call: func(client *Client) error {
-				_, err := client.DeleteSecrets(context.Background(), []string{"id-1", "id-2"})
-				return err
-			},
-			want: []string{"secret", "delete", "id-1", "id-2"},
-		},
+	t.Setenv("BWS_ACCESS_TOKEN", "inherited-token")
+	ctx := context.Background()
+	const response = `{"id":"created","key":"photos__TOKEN","value":"--leading-dash"}`
+	client, capture := fixtureClient(t, Options{}, response, nil)
+	secret, err := client.CreateSecret(ctx, "photos__TOKEN", "--leading-dash", "project-id", "private-note")
+	if err != nil || secret.Value != "--leading-dash" {
+		t.Fatalf("create = %v, %v", secret, err)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			argsFile := t.TempDir() + "/args.json"
-			t.Setenv("BWENV_HELPER_PROCESS", "1")
-			t.Setenv("BWENV_ARGS_FILE", argsFile)
-			t.Setenv("BWENV_HELPER_STDOUT", tt.response)
-			client := NewClient(GlobalOptions{}, false, nil)
-			client.command = helperCommand
-			if err := tt.call(client); err != nil {
-				t.Fatal(err)
-			}
-			data, err := os.ReadFile(argsFile)
-			if err != nil {
-				t.Fatal(err)
-			}
-			var got []string
-			if err := json.Unmarshal(data, &got); err != nil {
-				t.Fatal(err)
-			}
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("bws args = %#v, want %#v", got, tt.want)
-			}
-		})
+	got := capture()
+	if !slices.Equal(got.Args, []string{"secret", "create", "--note=private-note", "--", "photos__TOKEN", "--leading-dash", "project-id"}) ||
+		!slices.Equal(got.Env, []string{"BWS_ACCESS_TOKEN=inherited-token"}) {
+		t.Fatalf("unexpected create invocation: %+v", got)
+	}
+	empty := ""
+	if _, err := client.EditSecret(ctx, "id", EditRequest{Value: &empty, Note: &empty}); err != nil {
+		t.Fatal(err)
+	}
+	if got := capture().Args; !slices.Equal(got, []string{"secret", "edit", "--value=", "--note=", "--", "id"}) {
+		t.Fatalf("edit args = %v", got)
+	}
+	if err := client.DeleteSecrets(ctx, []string{"id-1", "id-2"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := capture().Args; !slices.Equal(got, []string{"secret", "delete", "--", "id-1", "id-2"}) {
+		t.Fatalf("delete args = %v", got)
+	}
+	t.Setenv("BWSENV_HELPER_STDOUT", "[]")
+	if _, err := client.ListSecrets(ctx, "project-id"); err != nil {
+		t.Fatal(err)
+	}
+	if got := capture().Args; !slices.Equal(got, []string{"secret", "list", "--", "project-id"}) {
+		t.Fatalf("list args = %v", got)
 	}
 }
 
-func TestCommandErrorDoesNotExposeSensitiveArguments(t *testing.T) {
-	argsFile := t.TempDir() + "/args.json"
-	t.Setenv("BWENV_HELPER_PROCESS", "1")
-	t.Setenv("BWENV_ARGS_FILE", argsFile)
-	t.Setenv("BWENV_HELPER_EXIT", "7")
-	client := NewClient(GlobalOptions{}, false, nil)
-	client.command = helperCommand
-
-	_, err := client.CreateSecret(context.Background(), "photos__TOKEN", "private-value", "project-id", "private-note")
-	if err == nil {
-		t.Fatal("expected subprocess error")
-	}
-	for _, sensitive := range []string{"private-value", "private-note"} {
-		if strings.Contains(err.Error(), sensitive) {
-			t.Fatalf("error exposes %q: %v", sensitive, err)
+func TestValidateValue(t *testing.T) {
+	for _, value := range []string{"", "--password", "héllo 日本語", "line1\nline2", "foo=bar=baz"} {
+		if err := ValidateValue(value); err != nil {
+			t.Fatalf("valid value rejected: %v", err)
 		}
+	}
+	if err := ValidateValue("secret\x00hidden"); err == nil || strings.Contains(err.Error(), "hidden") {
+		t.Fatalf("expected a safe null-byte error, got %v", err)
 	}
 }
 
-func TestMaskArgs(t *testing.T) {
-	args := []string{
-		"--access-token", "machine.secret",
-		"secret", "edit", "id",
-		"--value=starts-with-a-dash",
-		"--note=private note",
+func TestExecutableResolutionRejectsRelativePath(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("tools", 0o700); err != nil {
+		t.Fatal(err)
 	}
-	masked := maskArgs(args, []string{"private note"})
-	joined := strings.Join(masked, " ")
-	for _, secret := range []string{"machine.secret", "starts-with-a-dash", "private note"} {
-		if strings.Contains(joined, secret) {
-			t.Fatalf("masked command leaks %q: %s", secret, joined)
-		}
+	name := "bws"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
 	}
-	if strings.Count(joined, "***") != 3 {
-		t.Fatalf("expected three masked values: %s", joined)
+	if err := os.WriteFile(filepath.Join("tools", name), []byte("fixture"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", "tools")
+	t.Setenv("GODEBUG", "execerrdot=0")
+	_, err := NewClient(Options{}, nil).ListProjects(context.Background())
+	if err == nil || err.Error() != "official bws executable not found on an absolute PATH entry" {
+		t.Fatalf("expected relative executable rejection, got %v", err)
+	}
+}
+
+func TestUnsupportedRegionFailsBeforeInvokingBWS(t *testing.T) {
+	client, _ := fixtureClient(t, Options{Region: "https://private-value.test"}, "", nil)
+	client.command = func(context.Context, string, ...string) *exec.Cmd {
+		t.Fatal("invoked BWS with an unsupported region")
+		return nil
+	}
+	if _, err := client.ListProjects(context.Background()); err == nil || strings.Contains(err.Error(), "private-value") {
+		t.Fatalf("expected a safe region error, got %v", err)
 	}
 }

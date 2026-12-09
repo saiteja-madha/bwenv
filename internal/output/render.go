@@ -1,4 +1,4 @@
-// Package output renders normalized bwenv records for users and scripts.
+// Package output renders normalized bwsenv records for users and scripts.
 package output
 
 import (
@@ -10,7 +10,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	"bwenv/internal/environment"
+	"bwsenv/internal/environment"
 
 	"github.com/joho/godotenv"
 	"gopkg.in/yaml.v3"

@@ -18,6 +18,6 @@ while IFS=: read -r file _ target; do
     printf 'Broken Markdown link: %s -> %s\n' "$file" "$target" >&2
     status=1
   fi
-done < <(grep -RnoE '\[[^]]+\]\(([^)]+)\)' "$root/README.md" "$root/CONTRIBUTING.md" "$root/docs" 2>/dev/null | sed -E 's#^([^:]+):([0-9]+):.*\]\(([^)]+)\).*#\1:\2:\3#')
+done < <(grep -RnoE '\[[^]]+\]\(([^)]+)\)' "$root/README.md" "$root/CONTRIBUTING.md" "$root/SECURITY.md" "$root/AGENTS.md" "$root/docs" 2>/dev/null | sed -E 's#^([^:]+):([0-9]+):.*\]\(([^)]+)\).*#\1:\2:\3#')
 
 exit "$status"

@@ -1,32 +1,13 @@
 # Testing
 
-The default verification suite is offline and does not require a Bitwarden
-account, access token, project, or installed `bws` binary:
+The default suites use fake BWS subprocesses and offline distribution fixtures. They require no Bitwarden token, project or installed BWS.
 
-```bash
-make verify
-make test-race
-```
+    make verify
+    make test-race
+    make lint
+    make shellcheck
+    make build-all
 
-## Live end-to-end smoke test
+`make compat` checks official BWS help and version using an installed executable. These calls require no credentials and make no Bitwarden requests. The check covers the adapter's project listing and secret subprocess contract. CI runs Go tests on Linux, macOS and Windows. A cross-build verifies compilation for the other release targets.
 
-`scripts/e2e.sh` exercises the installed `bwenv` and official `bws` binaries
-against a real Bitwarden Secrets Manager project. It is intentionally opt-in
-and is not run by pull-request CI.
-
-Use a disposable, otherwise empty project. The script creates and deletes
-secrets and therefore requires read/write access:
-
-```bash
-export BWS_PROJECT_ID="disposable-project-id"
-export BWS_ACCESS_TOKEN="..."
-make build
-PATH="$PWD:$PATH" ./scripts/e2e.sh
-```
-
-Never paste or commit the access token. The script uses a randomized app
-namespace and randomized shared key names. Cleanup selects only that namespace
-and those exact shared keys; it does not delete generic shared variables.
-
-If cleanup reports a warning, inspect the disposable project and remove only
-the printed run namespace before reusing it.
+Any future live test requires explicit authorization and isolated disposable resources.

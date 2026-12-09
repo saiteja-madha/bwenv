@@ -31,40 +31,44 @@ jobs:
           BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" make build-all
 
       - name: Smoke test Linux binary
-        run: ./dist/bwenv-linux-amd64 version
+        run: ./dist/bwsenv-linux-amd64 version
 
       - name: Generate checksums
         working-directory: dist
-        run: sha256sum bwenv-* > checksums.txt
+        run: sha256sum bwsenv-* > checksums.txt
 
       - name: Attest release binaries
         uses: actions/attest@v4
         with:
-          subject-path: dist/bwenv-*
+          subject-path: dist/bwsenv-*
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
           fail_on_unmatched_files: true
           files: dist/*
 
       - name: Check out main for formula update
+        if: ${{ !contains(github.ref_name, '-') }}
         uses: actions/checkout@v7
         with:
           ref: main
           clean: false
 
       - name: Update stable Homebrew formula
+        if: ${{ !contains(github.ref_name, '-') }}
         env:
           VERSION: ${{ github.ref_name }}
-        run: ./scripts/render-homebrew-formula.sh "$VERSION" dist/checksums.txt Formula/bwenv.rb
+        run: ./scripts/render-homebrew-formula.sh "$VERSION" dist/checksums.txt Formula/bwsenv.rb
 
       - name: Open Homebrew formula pull request
+        if: ${{ !contains(github.ref_name, '-') }}
         uses: peter-evans/create-pull-request@v8
         with:
-          token: ${{ secrets.BWENV_RELEASE_PAT || github.token }}
-          add-paths: Formula/bwenv.rb
+          token: ${{ secrets.BWSENV_RELEASE_PAT || github.token }}
+          add-paths: Formula/bwsenv.rb
           base: main
           branch: chore/homebrew-${{ github.ref_name }}
           delete-branch: true

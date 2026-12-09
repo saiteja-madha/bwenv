@@ -1,6 +1,6 @@
 # ADR 0002: Flat, bws-aligned environment commands
 
-Status: accepted  
+Status: superseded by [ADR 0004](0004-v2-foundation.md).
 Date: 2026-07-14
 
 ## Context

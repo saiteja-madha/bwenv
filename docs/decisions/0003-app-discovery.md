@@ -1,6 +1,6 @@
 # ADR 0003: Explicit application discovery
 
-Status: accepted
+Status: superseded by [ADR 0004](0004-v2-foundation.md).
 Date: 2026-10-29
 
 ## Decision

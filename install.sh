@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${BWENV_REPO:-saiteja-madha/bwenv}"
-VERSION="${BWENV_VERSION:-latest}"
+REPO="${BWSENV_REPO:-saiteja-madha/bwenv}"
+VERSION="${BWSENV_VERSION:-latest}"
 
 fail() {
-  printf 'bwenv installer: %s\n' "$*" >&2
+  printf 'bwsenv installer: %s\n' "$*" >&2
   exit 1
 }
 
@@ -31,7 +31,7 @@ else
   install_dir="${HOME}/.local/bin"
 fi
 
-asset="bwenv-${os}-${arch}"
+asset="bwsenv-${os}-${arch}"
 if [[ "$VERSION" == "latest" ]]; then
   release_base="https://github.com/${REPO}/releases/latest/download"
 else
@@ -45,7 +45,7 @@ trap 'rm -rf "$tmp_dir"' EXIT
 binary_path="${tmp_dir}/${asset}"
 checksums_path="${tmp_dir}/checksums.txt"
 
-printf 'Installing bwenv for %s/%s...\n' "$os" "$arch"
+printf 'Installing bwsenv for %s/%s...\n' "$os" "$arch"
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
   "${release_base}/${asset}" --output "$binary_path"
 curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
@@ -64,11 +64,11 @@ fi
 [[ "$actual_hash" == "$expected_hash" ]] || fail "checksum mismatch for ${asset}"
 
 mkdir -p "$install_dir"
-install -m 0755 "$binary_path" "${install_dir}/bwenv"
-"${install_dir}/bwenv" version >/dev/null
+install -m 0755 "$binary_path" "${install_dir}/bwsenv"
+"${install_dir}/bwsenv" version >/dev/null
 
-printf 'Installed bwenv to %s/bwenv\n' "$install_dir"
+printf 'Installed bwsenv to %s/bwsenv\n' "$install_dir"
 case ":${PATH}:" in
   *":${install_dir}:"*) ;;
-  *) printf 'Add %s to PATH before running bwenv.\n' "$install_dir" ;;
+  *) printf 'Add %s to PATH before running bwsenv.\n' "$install_dir" ;;
 esac

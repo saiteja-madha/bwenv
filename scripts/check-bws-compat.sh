@@ -18,22 +18,32 @@ require_text() {
   fi
 }
 
-root_help="$("$bws_bin" --help 2>&1)"
-for option in --output --color --access-token --config-file --profile --server-url; do
+# Help and version are offline even when the caller uses Bitwarden.
+unset BWS_ACCESS_TOKEN BWS_CONFIG_FILE BWS_PROFILE BWS_SERVER_URL
+root_help="$("$bws_bin" --help)"
+for option in --output --color --access-token --config-file --profile BWS_ACCESS_TOKEN; do
   require_text "$root_help" "$option" "global help"
 done
-require_text "$root_help" "secret" "global help"
-require_text "$root_help" "run" "global help"
 
-secret_help="$("$bws_bin" secret --help 2>&1)"
-for command in create delete edit get list; do
-  require_text "$secret_help" "$command" "secret help"
+project_help="$("$bws_bin" project list --help)"
+require_text "$project_help" "project list" "project discovery"
+for command in create delete edit list; do
+  help="$("$bws_bin" secret "$command" --help)"
+  require_text "$help" "secret $command" "secret help"
+  case "$command" in
+    create)
+      for field in '<KEY>' '<VALUE>' '<PROJECT_ID>' --note; do
+        require_text "$help" "$field" "secret create"
+      done
+      ;;
+    edit)
+      for field in --key --value --note; do
+        require_text "$help" "$field" "secret edit"
+      done
+      ;;
+    delete) require_text "$help" 'SECRET_IDS' "secret delete" ;;
+    list) require_text "$help" 'PROJECT_ID' "secret list" ;;
+  esac
 done
 
-run_help="$("$bws_bin" run --help 2>&1)"
-for option in --shell --no-inherit-env --project-id --uuids-as-keynames; do
-  require_text "$run_help" "$option" "run help"
-done
-
-version="$("$bws_bin" --version 2>&1)"
-printf 'bws compatibility: %s\n' "$version"
+printf 'bws compatibility: %s\n' "$("$bws_bin" --version)"

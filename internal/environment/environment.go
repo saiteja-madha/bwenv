@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"bwenv/internal/bws"
+	"bwsenv/internal/bws"
 )
 
 const (
@@ -18,10 +18,8 @@ const (
 	SharedNamespace = "shared"
 )
 
-const separator = Separator
-
 var (
-	appPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
+	appPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 	keyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
@@ -43,8 +41,11 @@ type Entry struct {
 
 // ValidateApp checks an application namespace.
 func ValidateApp(app string) error {
-	if !appPattern.MatchString(app) || strings.Contains(app, separator) {
-		return fmt.Errorf("invalid app %q: use letters, numbers, '.', '_' or '-' and do not use %q", app, separator)
+	if app == SharedNamespace {
+		return errors.New("shared is reserved")
+	}
+	if !appPattern.MatchString(app) {
+		return errors.New("invalid app name: expected [a-z0-9][a-z0-9-]*")
 	}
 	return nil
 }
@@ -52,7 +53,7 @@ func ValidateApp(app string) error {
 // ValidateKey checks that a key is a portable environment variable name.
 func ValidateKey(key string) error {
 	if !keyPattern.MatchString(key) {
-		return fmt.Errorf("invalid environment key %q: expected [A-Za-z_][A-Za-z0-9_]*", key)
+		return errors.New("invalid environment key: expected [A-Za-z_][A-Za-z0-9_]*")
 	}
 	return nil
 }
@@ -65,7 +66,25 @@ func FullKey(app, key string) (string, error) {
 	if err := ValidateKey(key); err != nil {
 		return "", err
 	}
-	return app + separator + key, nil
+	return app + Separator + key, nil
+}
+
+// FullSharedKey validates a key for an explicit shared namespace operation.
+func FullSharedKey(key string) (string, error) {
+	if err := ValidateKey(key); err != nil {
+		return "", err
+	}
+	return SharedNamespace + Separator + key, nil
+}
+
+// ParseStoredKey recognizes one application or shared namespace and preserves
+// the complete environment key, including any leading or repeated underscores.
+func ParseStoredKey(stored string) (namespace, key string, ok bool) {
+	namespace, key, ok = strings.Cut(stored, Separator)
+	if !ok || (namespace != SharedNamespace && ValidateApp(namespace) != nil) || ValidateKey(key) != nil {
+		return "", "", false
+	}
+	return namespace, key, true
 }
 
 // Resolve returns exactly one app-specific secret.
@@ -74,6 +93,10 @@ func Resolve(secrets []bws.Secret, app, key string) (bws.Secret, error) {
 	if err != nil {
 		return bws.Secret{}, err
 	}
+	return resolve(secrets, app, key, fullKey)
+}
+
+func resolve(secrets []bws.Secret, app, key, fullKey string) (bws.Secret, error) {
 	var matches []bws.Secret
 	for _, secret := range secrets {
 		if secret.Key == fullKey {
@@ -90,6 +113,9 @@ func Resolve(secrets []bws.Secret, app, key string) (bws.Secret, error) {
 		}
 		return bws.Secret{}, fmt.Errorf("environment key %s/%s is ambiguous; matching secret IDs: %s", app, key, strings.Join(ids, ", "))
 	}
+	if err := bws.ValidateValue(matches[0].Value); err != nil {
+		return bws.Secret{}, err
+	}
 	return matches[0], nil
 }
 
@@ -100,10 +126,10 @@ func Get(secrets []bws.Secret, app, key string, includeShared bool) (Entry, erro
 		return normalize(secret, app, "app"), nil
 	}
 	var notFound *NotFoundError
-	if !includeShared || app == SharedNamespace || !errors.As(err, &notFound) {
+	if !includeShared || !errors.As(err, &notFound) {
 		return Entry{}, err
 	}
-	secret, sharedErr := Resolve(secrets, SharedNamespace, key)
+	secret, sharedErr := resolve(secrets, SharedNamespace, key, SharedNamespace+Separator+key)
 	if sharedErr != nil {
 		if errors.As(sharedErr, &notFound) {
 			return Entry{}, err
@@ -120,7 +146,7 @@ func Merge(secrets []bws.Secret, app string, includeShared bool) ([]Entry, error
 		return nil, err
 	}
 	entries := make(map[string]Entry)
-	if includeShared && app != SharedNamespace {
+	if includeShared {
 		shared, err := collect(secrets, SharedNamespace, SharedNamespace)
 		if err != nil {
 			return nil, err
@@ -150,7 +176,7 @@ func Merge(secrets []bws.Secret, app string, includeShared bool) ([]Entry, error
 }
 
 func collect(secrets []bws.Secret, app, source string) (map[string]Entry, error) {
-	prefix := app + separator
+	prefix := app + Separator
 	entries := make(map[string]Entry)
 	for _, secret := range secrets {
 		if !strings.HasPrefix(secret.Key, prefix) {
@@ -163,12 +189,15 @@ func collect(secrets []bws.Secret, app, source string) (map[string]Entry, error)
 		if existing, ok := entries[key]; ok {
 			return nil, fmt.Errorf("duplicate environment key %s/%s has secret IDs %s and %s", app, key, existing.ID, secret.ID)
 		}
+		if err := bws.ValidateValue(secret.Value); err != nil {
+			return nil, err
+		}
 		entries[key] = normalize(secret, app, source)
 	}
 	return entries, nil
 }
 
 func normalize(secret bws.Secret, app, source string) Entry {
-	secret.Key = strings.TrimPrefix(secret.Key, app+separator)
+	secret.Key = strings.TrimPrefix(secret.Key, app+Separator)
 	return Entry{Secret: secret, Source: source}
 }

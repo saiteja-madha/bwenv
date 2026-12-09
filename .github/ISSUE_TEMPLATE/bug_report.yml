@@ -15,7 +15,7 @@ body:
       label: Steps to reproduce
       description: Steps to reproduce the behavior
       placeholder: |
-        1. Run `bwenv ...`
+        1. Run `bwsenv ...`
         2. See error
     validations:
       required: true
@@ -31,5 +31,5 @@ body:
       description: |
         - OS: [e.g. macOS 14, Ubuntu 22.04]
         - bws version: `bws --version`
-        - bwenv version: `bwenv --version`
+        - bwsenv version: `bwsenv --version`
       render: plain

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"bwenv/internal/bws"
-	"bwenv/internal/environment"
+	"bwsenv/internal/bws"
+	"bwsenv/internal/environment"
 
 	"github.com/joho/godotenv"
 )
