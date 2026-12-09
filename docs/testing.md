@@ -22,3 +22,25 @@ Use a disposable project and a machine account restricted to it. Create fictiona
 4. Use `validate --requirements .env.example` with a names-only example. Launch `run --` with a command that asserts presence and absence without printing values. Check the command's exit code on the intended platforms.
 
 Production projects are unnecessary for acceptance. Keep emitted dotenv files and tokens out of Git.
+
+## Automated live integration
+
+The same opt-in suite runs on a developer machine and on GitHub Actions. It verifies the official BWS executable before building a temporary CLI. Enable it only against two disposable projects named `bwsenv-ci-primary` and `bwsenv-ci-isolation`. The writer must have read-write access to both and the reader must have read-only access to the primary project only. The suite verifies the exact account scope before making changes.
+
+Supply the five settings below through your secret manager or CI. Set tokens as GitHub environment secrets and the remaining settings as variables in the `bwsenv-live` environment.
+
+| Setting | Purpose |
+|---|---|
+| `BWS_LIVE_WRITER_TOKEN` | Writer machine access token |
+| `BWS_LIVE_READER_TOKEN` | Reader machine access token |
+| `BWS_LIVE_PRIMARY_PROJECT_ID` | Primary project UUID |
+| `BWS_LIVE_ISOLATION_PROJECT_ID` | Isolation project UUID |
+| `BWS_LIVE_REGION` | `us` or `eu` |
+
+With the variables available locally and official BWS on PATH, run:
+
+    BWS_LIVE_RUN=1 go test -count=1 -timeout=14m -v ./internal/bws -run '^TestLiveBitwarden$'
+
+The GitHub workflow uses checksum-pinned BWS 2.1.0 on Linux, macOS and Windows. Restrict its environment to `integration/bws-live`. Pull request jobs use the offline suite.
+
+Every run uses fresh namespaces. Cleanup deletes only exact fixture keys from the two verified projects and checks for leftovers. If the job is terminated before cleanup, use its reported fixture namespace to identify the corresponding app and shared keys. The live suite logs sanitized field names and fixed diagnostics. It does not publish raw Bitwarden responses or dotenv files.
