@@ -4,10 +4,11 @@ BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -s -w -X bwsenv/cmd.Version=$(VERSION) -X bwsenv/cmd.Commit=$(COMMIT) -X bwsenv/cmd.Date=$(BUILD_DATE)
 PREFIX ?= /usr/local
 DESTDIR ?=
+LIVE_ENV ?= $(HOME)/.bwsenv-live.env
 
 SHELL_SCRIPTS := install.sh $(wildcard scripts/*.sh)
 
-.PHONY: build build-all clean install test test-race fmt fmt-check vet lint shellcheck compat verify run checksums notices release-prep
+.PHONY: build build-all clean install test test-race test-live fmt fmt-check vet lint shellcheck compat verify run checksums notices release-prep
 
 build:
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bwsenv .
@@ -42,6 +43,17 @@ test:
 
 test-race:
 	go test -race ./...
+
+test-live: export LIVE_ENV := $(LIVE_ENV)
+test-live:
+	@bash -ec 'if [[ -n "$$LIVE_ENV" ]]; then \
+		if [[ ! -f "$$LIVE_ENV" || ! -r "$$LIVE_ENV" ]]; then \
+			printf "%s\n" "Cannot read the live test env file. Set LIVE_ENV to its path or use LIVE_ENV= with exported settings." >&2; exit 1; \
+		fi; \
+		case "$$LIVE_ENV" in /*|[A-Za-z]:*) ;; *) LIVE_ENV="./$$LIVE_ENV";; esac; \
+		set -a; source "$$LIVE_ENV"; set +a; \
+	fi; \
+	BWS_LIVE_RUN=1 go test -count=1 -timeout=14m -v ./internal/bws -run "^TestLiveBitwarden\$$"'
 
 fmt:
 	gofmt -w .

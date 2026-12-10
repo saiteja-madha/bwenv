@@ -37,9 +37,11 @@ Supply the five settings below through your secret manager or CI. Set tokens as 
 | `BWS_LIVE_ISOLATION_PROJECT_ID` | Isolation project UUID |
 | `BWS_LIVE_REGION` | `us` or `eu` |
 
-With the variables available locally and official BWS on PATH, run:
+With official BWS on PATH, save the settings in a private, shell-compatible `~/.bwsenv-live.env` file that you created and trust. Then run from the repository root using Make and Bash:
 
-    BWS_LIVE_RUN=1 go test -count=1 -timeout=14m -v ./internal/bws -run '^TestLiveBitwarden$'
+    make test-live
+
+Use `make test-live LIVE_ENV=/path/to/private.env` for another file or `make test-live LIVE_ENV=` if the settings are already exported. Keep the file outside the repository. This target creates and deletes fixtures in the disposable projects.
 
 The GitHub workflow uses checksum-pinned BWS 2.1.0 on Linux, macOS and Windows. Restrict its environment to `integration/bws-live`. Pull request jobs use the offline suite.
 
