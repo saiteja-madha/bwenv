@@ -75,7 +75,7 @@ Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, 
 - [x] Add security regressions for symlinked inputs, overwrite behavior and value redaction.
 - [x] Build all five release targets, generate and verify their checksums, and generate the stable Homebrew formula and distribution notices.
 - [x] Verify installer, command and distribution fixtures and document local development, CI and Compose examples.
-- [ ] Complete the macOS and Windows reruns against the authorized disposable Bitwarden projects. Linux passed on the fixed candidate. See the [live validation report](live-validation.md).
+- [x] Complete live Bitwarden acceptance on Linux, macOS and Windows against authorized disposable projects. See the [live validation report](live-validation.md).
 - [ ] Publish the authorized release and test installation against its hosted assets.
 
 ### Release preparation verification

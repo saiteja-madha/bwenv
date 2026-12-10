@@ -2,9 +2,9 @@
 
 The suite runs the built bwsenv executable against Bitwarden Secrets Manager Free in its US cloud region. Each GitHub-hosted runner uses checksum-pinned official BWS 2.1.0. The suite also runs locally using the same five settings and an explicitly enabled test. [Live suite setup](testing.md#automated-live-integration)
 
-## Results at handoff
+## Results
 
-The fixed candidate is commit `5658174`. Linux passed the full live suite and verified there were no active fixtures left. The macOS and Windows jobs on the fixed candidate were queued at handoff. Both platforms reproduced the empty-list bug on the earlier candidate and passed its CRUD, shared-secret, runtime and synchronization checks. Do not mark the matrix complete until the two pending jobs finish. [Fixed-candidate run](https://github.com/saiteja-madha/bwenv/actions/runs/48427095687)
+The full live suite passed on Linux, macOS and Windows at commit `5658174`. All three jobs verified cleanup of their active fixtures. The rerun confirmed that authorized empty projects succeed and inaccessible projects fail before and after the writer seeds the isolation project. [Passing GitHub Actions run](https://github.com/saiteja-madha/bwenv/actions/runs/48427095687)
 
 Offline verification passed `make verify`, `make compat`, race tests, golangci-lint, ShellCheck, actionlint, Windows test cross-compilation and vulnerability scans for Linux, macOS and Windows. The five release binaries were built locally and their checksums verified.
 
