@@ -1,7 +1,7 @@
 class Bwsenv < Formula
   desc "App-scoped environments backed by Bitwarden Secrets Manager"
   homepage "https://github.com/saiteja-madha/bwsenv"
-  version "2.0.0"
+  version "2.0.1"
   license "MIT"
   head "https://github.com/saiteja-madha/bwsenv.git", branch: "main" do
     depends_on "go" => :build
@@ -9,21 +9,21 @@ class Bwsenv < Formula
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.0/bwsenv-darwin-arm64", using: :nounzip
-      sha256 "cac802bbc117d32ec0f6b5dc78212659be7d1060797a2fd312a5e815c4a7434c"
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.1/bwsenv-darwin-arm64", using: :nounzip
+      sha256 "36459cd8e8a09212713595ef1f7690fe28f401a5241fffe53681a44a5a9d3760"
     else
-      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.0/bwsenv-darwin-amd64", using: :nounzip
-      sha256 "c60ea77c573e44c4a8eaa44c9a3a58147d82d99da2661b8739d0b23eedde9287"
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.1/bwsenv-darwin-amd64", using: :nounzip
+      sha256 "dea3c9afb793a8f477a0633b4b3b5db7f6c4cb93690679eda20a43254ccb4735"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.0/bwsenv-linux-arm64", using: :nounzip
-      sha256 "5d8b4c67f470913fe22f00357ea6340a64c12ba857ba399f005470daf9b8d14f"
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.1/bwsenv-linux-arm64", using: :nounzip
+      sha256 "109347d9e68b3b722e1eed0ab87bf1d0a2c55aff7bcd6124762558ce8ef8ff02"
     else
-      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.0/bwsenv-linux-amd64", using: :nounzip
-      sha256 "e03be7a3856ea9df88996092411c1bd06bd2c6a191ae19259fea4c4ea1cf28ce"
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/v2.0.1/bwsenv-linux-amd64", using: :nounzip
+      sha256 "0e4d9f897008df62c503709554f1110833ee256f5c627a71c4572415b4f27f63"
     end
   end
 
