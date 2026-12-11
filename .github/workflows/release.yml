@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version: '1.26.12'
           cache-dependency-path: go.sum
 
       - name: Test release commit
@@ -35,6 +35,12 @@ jobs:
 
       - name: Generate checksums and distribution notices
         run: make checksums notices
+
+      - name: Render stable Homebrew formula from the release commit
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: ./scripts/render-homebrew-formula.sh "$VERSION" dist/checksums.txt "$RUNNER_TEMP/bwsenv.rb"
 
       - name: Attest release binaries
         uses: actions/attest@v4
@@ -58,9 +64,7 @@ jobs:
 
       - name: Update stable Homebrew formula
         if: ${{ !contains(github.ref_name, '-') }}
-        env:
-          VERSION: ${{ github.ref_name }}
-        run: ./scripts/render-homebrew-formula.sh "$VERSION" dist/checksums.txt Formula/bwsenv.rb
+        run: install -D -m 0644 "$RUNNER_TEMP/bwsenv.rb" Formula/bwsenv.rb
 
       - name: Open Homebrew formula pull request
         if: ${{ !contains(github.ref_name, '-') }}

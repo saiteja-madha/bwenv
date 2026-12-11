@@ -82,7 +82,7 @@ Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, 
 
 - Linux unit and race tests, Go 1.25.0 tests, vet, linters, module verification, documentation links, and the BWS 2.1.0 help contract passed.
 - A built CLI with fake BWS passed an offline workflow covering diff, dry run, push, pull, export, templates, required-key validation and execution. Windows and macOS binaries and tests cross-compiled. Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
-- The five binary checksums verified and the generated Homebrew formula passed Ruby syntax validation. Native Windows and macOS execution, a native Homebrew installation and hosted CodeQL remain unverified. The maintainer can follow the [live acceptance procedure](testing.md#maintainer-acceptance-with-bitwarden).
+- The five binary checksums verified and the generated Homebrew formula passed Ruby syntax validation. The live matrix exercised the CLI natively on Windows and macOS. Native keychain round trips, EU cloud behavior, installation from hosted assets and hosted CodeQL on the final candidate remain unverified.
 
 ## Subsequent milestones
 

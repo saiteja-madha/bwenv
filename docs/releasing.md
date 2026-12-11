@@ -3,7 +3,7 @@
 ## Local release preparation
 
     make verify
-    make release-prep VERSION=v2.0.0
+    GOTOOLCHAIN=go1.26.12 make release-prep VERSION=v2.0.0
 
 This builds five binaries in `dist/`, writes their SHA-256 manifest and distribution notices, and generates a stable Homebrew formula using those checksums. The local command does not create tags or publish anything.
 
@@ -20,3 +20,5 @@ On Windows, download the verified `bwsenv-windows-amd64.exe` and add its directo
 The release workflow listens for `v*` tags. It generates checksums and provenance for binaries named `bwsenv-<os>-<arch>`. An authorized tag push publishes the release and its distribution notices. Stable tags generate a Homebrew formula update once the release exists. Test the installer and formula against the published assets when the release is available.
 
 The GitHub repository retains its current address.
+
+Merge the release candidate into `main` and confirm its hosted checks before pushing the authorized tag. The stable formula is rendered using the tagged commit's tooling and checksums, then proposed in a separate pull request against `main`.

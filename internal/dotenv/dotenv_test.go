@@ -11,8 +11,8 @@ import (
 )
 
 func TestLiteralRoundTrip(t *testing.T) {
-	input := "# comment\r\nexport A = '  héllo\r\nworld  ' # comment\r\nB=--flag # tail\r\nC=\r\nD=\"$(command) \\$NAME \\\\ \\\" \\t\"\r\nE=literal#hash\r\n"
-	want := map[string]string{"A": "  héllo\nworld  ", "B": "--flag", "C": "", "D": "$(command) $NAME \\ \" \t", "E": "literal#hash"}
+	input := "# comment\r\nexport A = '  héllo  \r\nworld  ' # comment\r\nB=--flag # tail\r\nC=\r\nD=\"$(command) \\$NAME \\\\ \\\" \\t\"\r\nE=literal#hash\r\n"
+	want := map[string]string{"A": "  héllo  \nworld  ", "B": "--flag", "C": "", "D": "$(command) $NAME \\ \" \t", "E": "literal#hash"}
 	got, err := Parse(strings.NewReader(input))
 	if err != nil || !maps.Equal(got, want) {
 		t.Fatalf("parse = %#v, %v", got, err)

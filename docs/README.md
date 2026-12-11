@@ -17,7 +17,7 @@
 - [Reporting a vulnerability](../SECURITY.md) explains how to report security issues privately.
 - [Live release validation](live-validation.md) records the verified candidate, platform results and release limitations.
 - [Testing](testing.md) covers offline verification and upstream compatibility.
-- [Releasing](releasing.md) documents build and distribution tooling.
+- [Releasing](releasing.md) documents release readiness, publishing and hosted installation.
 - [Contributing](../CONTRIBUTING.md) explains the development workflow.
 
 Historical decisions superseded by Foundation are [ADR 0002](decisions/0002-bws-aligned-cli.md) and [ADR 0003](decisions/0003-app-discovery.md).

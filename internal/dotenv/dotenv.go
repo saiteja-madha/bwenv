@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"bwsenv/internal/environment"
@@ -27,7 +28,7 @@ func Parse(r io.Reader) (map[string]string, error) {
 	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 	values := make(map[string]string)
 	for i := 0; i < len(lines); i++ {
-		line := strings.TrimSpace(lines[i])
+		line := strings.TrimLeftFunc(lines[i], unicode.IsSpace)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
@@ -49,6 +50,7 @@ func Parse(r io.Reader) (map[string]string, error) {
 				return nil, fmt.Errorf("invalid quoted dotenv value on line %d", number)
 			}
 		} else {
+			value = strings.TrimRightFunc(value, unicode.IsSpace)
 			for j := 0; j < len(value); j++ {
 				if value[j] == '#' && (j == 0 || value[j-1] == ' ' || value[j-1] == '\t') {
 					value = value[:j]
