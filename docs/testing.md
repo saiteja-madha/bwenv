@@ -43,6 +43,8 @@ With official BWS on PATH, save the settings in a private, shell-compatible `~/.
 
 Use `make test-live LIVE_ENV=/path/to/private.env` for another file or `make test-live LIVE_ENV=` if the settings are already exported. Keep the file outside the repository. This target creates and deletes fixtures in the disposable projects.
 
-The GitHub workflow uses checksum-pinned BWS 2.1.0 on Linux, macOS and Windows. Restrict its environment to `integration/bws-live`. Pull request jobs use the offline suite.
+Manually dispatch the live workflow on `main` to validate the commit you intend to tag. Its GitHub environment allows only `main`. The workflow uses checksum-pinned BWS 2.1.0 on Linux, macOS and Windows.
+
+Pull requests run the offline suite, lint, CodeQL and the three-platform build matrix. Pushes to `main` run offline verification, a Linux smoke test, lint and CodeQL. The release tag workflow builds all five distribution targets.
 
 Every run uses fresh namespaces. Cleanup deletes only exact fixture keys from the two verified projects and checks for leftovers. If the job is terminated before cleanup, use its reported fixture namespace to identify its app keys and the shared key named `shared__LIVE_<UPPERCASE_SUFFIX>`. Bitwarden retains deleted secrets in Trash for 30 days. [Bitwarden secret deletion](https://bitwarden.com/help/secrets/#delete-a-secret) The live suite logs sanitized field names and fixed diagnostics. It does not publish raw Bitwarden responses or dotenv files.

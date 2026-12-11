@@ -1,8 +1,6 @@
 name: Live Bitwarden integration
 
 on:
-  push:
-    branches: [integration/bws-live]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +12,7 @@ concurrency:
 
 jobs:
   integration:
-    if: github.repository == 'saiteja-madha/bwenv' && github.ref == 'refs/heads/integration/bws-live'
+    if: github.repository == 'saiteja-madha/bwenv' && github.ref == 'refs/heads/main'
     environment: bwsenv-live
     strategy:
       fail-fast: false
