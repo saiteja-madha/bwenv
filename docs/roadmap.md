@@ -90,6 +90,7 @@ Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, 
 - [x] Support external-token project mappings with their own region and no access token label.
 - [x] Add confirmed replacement of saved access tokens with linked-project discovery checks.
 - [x] Group top-level help by configuration, application environments, and CLI utilities.
+- [x] Reject selected startup control keys in `run` and strip inherited loader controls from BWS subprocesses. Document the upstream write argument exposure.
 
 ## Subsequent milestones
 

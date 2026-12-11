@@ -141,7 +141,8 @@ func subprocessEnv(base []string, token string) []string {
 	for _, pair := range base {
 		name, _, _ := strings.Cut(pair, "=")
 		name = strings.ToUpper(name)
-		if strings.HasPrefix(name, "BWS_") || name == "RUST_LOG" || strings.HasPrefix(name, "RUST_BACKTRACE") || name == "SSLKEYLOGFILE" {
+		if strings.HasPrefix(name, "BWS_") || name == "RUST_LOG" || strings.HasPrefix(name, "RUST_BACKTRACE") || name == "SSLKEYLOGFILE" ||
+			name == "NODE_OPTIONS" || name == "BASH_ENV" || name == "ENV" || strings.HasPrefix(name, "LD_") || strings.HasPrefix(name, "DYLD_") {
 			continue
 		}
 		env = append(env, pair)

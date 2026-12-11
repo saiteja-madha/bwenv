@@ -82,6 +82,11 @@ func buildEnvironment(inherited []string, entries []environment.Entry, filter Fi
 		if (len(filter.Only) != 0 && !filter.Only[entry.Key]) || filter.Exclude[entry.Key] {
 			continue
 		}
+		upper := strings.ToUpper(entry.Key)
+		if upper == "NODE_OPTIONS" || upper == "BASH_ENV" || upper == "ENV" ||
+			strings.HasPrefix(upper, "LD_") || strings.HasPrefix(upper, "DYLD_") {
+			return nil, fmt.Errorf("cannot inject environment key %s because it can alter executable startup", entry.Key)
+		}
 		key := canonical(entry.Key)
 		if injected[key] {
 			return nil, fmt.Errorf("case-insensitive collision between injected environment keys for %s", entry.Key)

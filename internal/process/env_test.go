@@ -45,3 +45,16 @@ func TestEnvironmentFilteringAndWindowsCollisions(t *testing.T) {
 		}
 	}
 }
+
+func TestEnvironmentRejectsSelectedStartupKeys(t *testing.T) {
+	for _, key := range []string{"NODE_OPTIONS", "bash_env", "ENV", "LD_PRELOAD", "DYLD_LIBRARY_PATH"} {
+		entries := []environment.Entry{entry(key, "fixture")}
+		if _, err := buildEnvironment(nil, entries, Filter{}, false, "", false); err == nil {
+			t.Errorf("accepted startup key %s", key)
+		}
+		filter := Filter{Exclude: map[string]bool{key: true}}
+		if got, err := buildEnvironment(nil, entries, filter, false, "", false); err != nil || len(got) != 0 {
+			t.Errorf("excluding %s: got %v, %v", key, got, err)
+		}
+	}
+}
