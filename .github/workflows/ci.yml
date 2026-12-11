@@ -27,9 +27,15 @@ jobs:
         run: make shellcheck
       - name: Race tests
         run: make test-race
+      - name: Smoke test on main
+        if: github.event_name == 'push'
+        run: |
+          make build
+          ./bwsenv version
 
   build:
     name: Build (${{ matrix.os }})
+    if: github.event_name == 'pull_request'
     strategy:
       fail-fast: false
       matrix:
