@@ -76,13 +76,13 @@ Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, 
 - [x] Build all five release targets, generate and verify their checksums, and generate the stable Homebrew formula and distribution notices.
 - [x] Verify installer, command and distribution fixtures and document local development, CI and Compose examples.
 - [x] Complete live Bitwarden acceptance on Linux, macOS and Windows against authorized disposable projects. See the [live validation report](live-validation.md).
-- [ ] Publish the authorized release and test installation against its hosted assets.
+- [x] Publish v2.0.0, verify the checksums of all five hosted binaries and smoke-test the hosted Linux installer.
 
 ### Release preparation verification
 
 - Linux unit and race tests, Go 1.25.0 tests, vet, linters, module verification, documentation links, and the BWS 2.1.0 help contract passed.
 - A built CLI with fake BWS passed an offline workflow covering diff, dry run, push, pull, export, templates, required-key validation and execution. Windows and macOS binaries and tests cross-compiled. Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
-- The five binary checksums verified and the generated Homebrew formula passed Ruby syntax validation. The live matrix exercised the CLI natively on Windows and macOS. Native keychain round trips, EU cloud behavior, installation from hosted assets and hosted CodeQL on the final candidate remain unverified.
+- The five hosted binary checksums verified, the generated Homebrew formula passed Ruby syntax validation, and hosted CodeQL passed on the release commit. The live matrix exercised the CLI natively on Windows and macOS. Native keychain round trips, EU cloud behavior and native Homebrew installation remain unverified.
 
 ## Subsequent milestones
 
