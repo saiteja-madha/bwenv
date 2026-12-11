@@ -8,8 +8,8 @@
 - [Validation and templates](validation.md) covers required keys and names-only output.
 - [Examples](examples.md) covers local development, CI and Docker Compose.
 - [ADR 0008](decisions/0008-validation-and-release.md) records validation and release decisions.
-- [CLI reference](reference/cli.md) covers the Foundation command surface.
-- [Configuration and authentication](configuration.md) covers setup, project mappings, trust and automation.
+- [CLI reference](reference/cli.md) covers command groups, setup, token rotation, and environment operations.
+- [Configuration and authentication](configuration.md) covers first-time setup, connecting more projects, access token rotation, trust, and automation.
 - [Architecture](architecture.md) describes the implementation and dependencies.
 - [ADR 0004](decisions/0004-v2-foundation.md) records the Foundation design decisions.
 - [ADR 0005](decisions/0005-config-auth.md) records configuration, credential and trust decisions.

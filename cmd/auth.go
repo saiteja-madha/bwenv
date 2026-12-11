@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"errors"
+	"maps"
+	"strings"
 
 	"bwsenv/internal/config"
 
@@ -109,6 +111,115 @@ func newAuthCommand(d dependencies) *cobra.Command {
 		}
 		return printText(c.OutOrStdout(), "Local keychain token removed. Revoke the machine access token in Bitwarden if needed.\n")
 	})
-	parent.AddCommand(add, list, remove, newAuthStatusCommand(d))
+	parent.AddCommand(add, list, remove, newAuthReplaceCommand(d), newAuthStatusCommand(d))
 	return parent
+}
+
+func newAuthReplaceCommand(d dependencies) *cobra.Command {
+	return action("replace LABEL", "Replace a saved Bitwarden access token", cobra.ExactArgs(1),
+		func(c *cobra.Command, args []string) error {
+			label := args[0]
+			if !config.ValidAlias(label) {
+				return errors.New("invalid access token label")
+			}
+			store, err := d.store()
+			if err != nil {
+				return err
+			}
+			g, err := store.Load()
+			if err != nil {
+				return err
+			}
+			saved, ok := g.Credentials[label]
+			if !ok {
+				return errors.New("access token label is not configured. Use bwsenv auth list")
+			}
+			current, err := d.keychain.Get(label)
+			if err != nil {
+				return err
+			}
+			if err := d.checkBWS(c.Context()); err != nil {
+				return err
+			}
+			p, err := d.prompt(c)
+			if err != nil {
+				return err
+			}
+			linked := projectsUsingCredential(g, label)
+			var aliases []string
+			for _, alias := range g.ProjectAliases() {
+				if _, ok := linked[alias]; ok {
+					aliases = append(aliases, alias)
+				}
+			}
+			out := c.ErrOrStderr()
+			if len(aliases) > 0 {
+				if err := printText(out, "Projects using the saved access token labeled %s: %s\n", label, strings.Join(aliases, ", ")); err != nil {
+					return err
+				}
+			}
+			token, err := p.password()
+			if err != nil {
+				return err
+			}
+			projects, err := d.discover(c.Context(), saved.Region, token)
+			if err != nil {
+				return err
+			}
+			visible := make(map[string]bool, len(projects))
+			for _, project := range projects {
+				visible[strings.ToLower(project.ID)] = true
+			}
+			var missing []string
+			for _, alias := range aliases {
+				if !visible[strings.ToLower(linked[alias])] {
+					missing = append(missing, alias)
+				}
+			}
+			if len(missing) > 0 {
+				return errors.New("the replacement access token could not discover these linked projects: " + strings.Join(missing, ", "))
+			}
+			if len(aliases) > 0 {
+				if err := printText(out, "The replacement access token can see: %s.\n", strings.Join(aliases, ", ")); err != nil {
+					return err
+				}
+			}
+			confirmed, err := promptYes(p, "Replace the saved access token labeled "+label+"?")
+			if err != nil {
+				return err
+			}
+			if !confirmed {
+				return printText(c.OutOrStdout(), "Kept the current access token.\n")
+			}
+			if err := store.WithLock(func() error {
+				latest, err := store.Load()
+				if err != nil {
+					return err
+				}
+				if latest.Credentials[label] != saved || !maps.Equal(projectsUsingCredential(latest, label), linked) {
+					return errors.New("the linked configuration changed. Run auth replace again")
+				}
+				value, err := d.keychain.Get(label)
+				if err != nil {
+					return err
+				}
+				if value != current {
+					return errors.New("the saved access token changed. Run auth replace again")
+				}
+				return d.keychain.Set(label, token)
+			}); err != nil {
+				return err
+			}
+			return printText(c.OutOrStdout(), "Replaced the saved access token labeled %s.\n", label)
+		})
+}
+
+func projectsUsingCredential(g config.Global, label string) map[string]string {
+	linked := make(map[string]string)
+	for alias, project := range g.Projects {
+		if project.Credential == label {
+			linked[alias] = project.ID
+		}
+	}
+	return linked
 }

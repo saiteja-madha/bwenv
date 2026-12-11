@@ -74,8 +74,12 @@ func Resolve(g Global, local *LocalFile, cli, env Selection) (Context, error) {
 		}
 		out.Project, id = project, mapping.ID
 		out.Credential = mapping.Credential
-		out.Region = g.Credentials[out.Credential].Region
-		out.Source["region"], out.Source["credential"] = "global", "global"
+		out.Region = mapping.Region
+		if out.Credential != "" {
+			out.Region = g.Credentials[out.Credential].Region
+			out.Source["credential"] = "global"
+		}
+		out.Source["region"] = "global"
 	}
 	if id != "" && !ValidUUID(id) {
 		return Context{}, errors.New("selected project ID must be a full UUID")
@@ -94,8 +98,8 @@ func Resolve(g Global, local *LocalFile, cli, env Selection) (Context, error) {
 		if !ValidRegion(region) {
 			return Context{}, errors.New("region must be us or eu")
 		}
-		if out.Credential != "" && region != out.Region {
-			return Context{}, errors.New("selected region conflicts with the project credential region")
+		if out.Project != "" && region != out.Region {
+			return Context{}, errors.New("selected region conflicts with the configured project region")
 		}
 		out.Region, out.Source["region"] = region, source
 	}

@@ -50,7 +50,7 @@ func readProject(ctx context.Context, client secretClient, selected config.Conte
 }
 
 func newAppCommand(d dependencies) *cobra.Command {
-	parent := &cobra.Command{Use: "app", Short: "Discover application namespaces"}
+	parent := &cobra.Command{Use: "app", Short: "List apps in the selected Bitwarden project"}
 	var selection selectionFlags
 	var jsonOutput bool
 	list := action("list", "List application namespaces in the selected project", cobra.NoArgs, func(c *cobra.Command, _ []string) error {

@@ -40,10 +40,11 @@ type Credential struct {
 	Region string `toml:"region"`
 }
 
-// Project maps an alias to one physical project and its credential.
+// Project maps an alias to one physical project and either a credential or a region.
 type Project struct {
 	ID         string `toml:"id"`
-	Credential string `toml:"credential"`
+	Credential string `toml:"credential,omitempty"`
+	Region     string `toml:"region,omitempty"`
 }
 
 // Local stores application preferences. It has no authentication fields.
@@ -96,7 +97,13 @@ func (g Global) Validate() error {
 		if !ValidAlias(alias) || !ValidUUID(project.ID) {
 			return errors.New("invalid project alias or UUID in global configuration")
 		}
-		if _, ok := g.Credentials[project.Credential]; !ok {
+		if project.Credential == "" {
+			if !ValidRegion(project.Region) {
+				return errors.New("invalid project region in global configuration")
+			}
+		} else if project.Region != "" {
+			return errors.New("project cannot specify both a credential and a region")
+		} else if _, ok := g.Credentials[project.Credential]; !ok {
 			return errors.New("unknown project credential in global configuration")
 		}
 	}
