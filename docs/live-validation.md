@@ -20,7 +20,7 @@ The matrix verifies authentication rejection, project discovery, read-only and c
 
 The writer's project list must match the two named disposable projects and the reader must see only the primary project. Each job generates a unique app namespace and shared key suffix, checks for preexisting matches, and tracks cleanup only for exact fixture keys. Tests confirm that those keys disappear from the active listing. Cleanup leaves Bitwarden's normal Trash retention in effect. [Bitwarden secret deletion](https://bitwarden.com/help/secrets/#delete-a-secret)
 
-The workflow is scoped to the upstream repository's `integration/bws-live` branch. The GitHub environment branch policy allows that branch only. Machine tokens become available only to the live test step. Logs contain fixture scope names, fixed diagnostics and sanitized field names. The suite does not upload raw responses or dotenv files.
+The recorded matrix ran on the upstream repository's `integration/bws-live` branch, which was the only branch allowed by the GitHub environment at the time. Machine tokens become available only to the live test step. Logs contain fixture scope names, fixed diagnostics and sanitized field names. The suite does not upload raw responses or dotenv files. [Current workflow](testing.md#automated-live-integration)
 
 ## Remaining checks
 
