@@ -37,29 +37,29 @@ mkdir -p "$(dirname "$output")"
 cat >"$output" <<EOF
 class Bwsenv < Formula
   desc "App-scoped environments backed by Bitwarden Secrets Manager"
-  homepage "https://github.com/saiteja-madha/bwenv"
+  homepage "https://github.com/saiteja-madha/bwsenv"
   version "$formula_version"
   license "MIT"
-  head "https://github.com/saiteja-madha/bwenv.git", branch: "main" do
+  head "https://github.com/saiteja-madha/bwsenv.git", branch: "main" do
     depends_on "go" => :build
   end
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-darwin-arm64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/$tag/bwsenv-darwin-arm64", using: :nounzip
       sha256 "$darwin_arm64"
     else
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-darwin-amd64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/$tag/bwsenv-darwin-amd64", using: :nounzip
       sha256 "$darwin_amd64"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-linux-arm64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/$tag/bwsenv-linux-arm64", using: :nounzip
       sha256 "$linux_arm64"
     else
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-linux-amd64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwsenv/releases/download/$tag/bwsenv-linux-amd64", using: :nounzip
       sha256 "$linux_amd64"
     end
   end

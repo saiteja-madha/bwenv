@@ -42,7 +42,7 @@ Give each app its own prefix in the same Bitwarden project. When you run an app,
 ## Build from source
 
 ```sh
-git clone https://github.com/saiteja-madha/bwenv.git bwsenv
+git clone https://github.com/saiteja-madha/bwsenv.git bwsenv
 cd bwsenv
 make build
 ./bwsenv --help

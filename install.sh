@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="${BWSENV_REPO:-saiteja-madha/bwenv}"
+REPO="${BWSENV_REPO:-saiteja-madha/bwsenv}"
 VERSION="${BWSENV_VERSION:-latest}"
 
 fail() {

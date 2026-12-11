@@ -9,7 +9,7 @@ This builds five binaries in `dist/`, writes their SHA-256 manifest and distribu
 
 ## Installation from a published release
 
-Use the [repository releases](https://github.com/saiteja-madha/bwenv/releases) to download the matching binary and `checksums.txt`. Verify with `sha256sum -c checksums.txt --ignore-missing` on Linux or compare the binary's SHA-256 using `shasum -a 256` on macOS and `Get-FileHash -Algorithm SHA256` on Windows. The installer script automates matching and verification on macOS and Linux. Download and review `install.sh`, then run:
+Use the [repository releases](https://github.com/saiteja-madha/bwsenv/releases) to download the matching binary and `checksums.txt`. Verify with `sha256sum -c checksums.txt --ignore-missing` on Linux or compare the binary's SHA-256 using `shasum -a 256` on macOS and `Get-FileHash -Algorithm SHA256` on Windows. The installer script automates matching and verification on macOS and Linux. Download and review `install.sh`, then run:
 
     BWSENV_VERSION=v2.0.0 bash install.sh
 
