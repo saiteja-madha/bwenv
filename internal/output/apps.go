@@ -1,7 +1,7 @@
 package output
 
 import (
-	"bwenv/internal/environment"
+	"bwsenv/internal/environment"
 	"encoding/json"
 	"fmt"
 	"gopkg.in/yaml.v3"

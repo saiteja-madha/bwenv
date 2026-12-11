@@ -1,29 +1,24 @@
-# Releasing
+# Building and installing bwsenv
 
-Release tags matching `v*` drive the release workflow. The tagged commit is verified, cross-compiled for every supported target, smoke-tested, and published with a SHA-256 manifest.
+## Local release preparation
 
-## Supply-chain verification
+    make verify
+    GOTOOLCHAIN=go1.26.12 make release-prep VERSION=v2.0.0
 
-The workflow creates signed GitHub build-provenance attestations for every released binary. Users can verify a downloaded artifact with:
+This builds five binaries in `dist/`, writes their SHA-256 manifest and distribution notices, and generates a stable Homebrew formula using those checksums. The local command does not create tags or publish anything.
 
-```bash
-gh attestation verify ./bwenv-darwin-arm64 --repo saiteja-madha/bwenv
-```
+## Installation from a published release
 
-The installer continues to verify the release checksum before installing. Checksums detect corruption; provenance additionally connects an artifact to its repository, commit, and GitHub Actions workflow.
+Use the [repository releases](https://github.com/saiteja-madha/bwenv/releases) to download the matching binary and `checksums.txt`. Verify with `sha256sum -c checksums.txt --ignore-missing` on Linux or compare the binary's SHA-256 using `shasum -a 256` on macOS and `Get-FileHash -Algorithm SHA256` on Windows. The installer script automates matching and verification on macOS and Linux. Download and review `install.sh`, then run:
 
-## Homebrew
+    BWSENV_VERSION=v2.0.0 bash install.sh
 
-`Formula/bwenv.rb` installs stable release binaries and retains `--HEAD` support for source builds. After a release is published, the workflow regenerates the formula from that release’s checksum manifest and opens a pull request against `main`.
+On Windows, download the verified `bwsenv-windows-amd64.exe` and add its directory to PATH. For Homebrew source builds, use the repository's `Formula/bwsenv.rb` with `--HEAD`. The stable binary formula becomes available after publishing and merging the generated formula. Existing v1 releases contain differently named assets.
 
-Repository Actions settings must permit GitHub Actions to create pull requests. An optional `BWENV_RELEASE_PAT` repository secret can be supplied so formula pull requests trigger the normal pull-request workflows; otherwise the workflow uses `GITHUB_TOKEN`.
+## Publishing
 
-## Official bws compatibility
+The release workflow listens for `v*` tags. It generates checksums and provenance for binaries named `bwsenv-<os>-<arch>`. An authorized tag push publishes the release and its distribution notices. Stable tags generate a Homebrew formula update once the release exists. Test the installer and formula against the published assets when the release is available.
 
-The weekly compatibility workflow installs the latest published `bws` crate and checks every official global option and wrapped `secret`/`run` command used by bwenv. It requires no Bitwarden token or project. Run the same contract locally against any installed binary with:
+The GitHub repository retains its current address.
 
-```bash
-make compat
-```
-
-Compatibility failures indicate that the official CLI surface changed and should be reviewed before the next bwenv release.
+Merge the release candidate into `main` and confirm its hosted checks before pushing the authorized tag. The stable formula is rendered using the tagged commit's tooling and checksums, then proposed in a separate pull request against `main`.

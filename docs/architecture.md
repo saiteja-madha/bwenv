@@ -1,48 +1,24 @@
 # Architecture
 
-## Purpose and boundary
+See [ADR 0004](decisions/0004-v2-foundation.md) for the Foundation and [ADR 0005](decisions/0005-config-auth.md) for configuration and credentials.
 
-`bwenv` is not a Bitwarden client implementation. It delegates authentication, state, profiles, server routing, and secret CRUD to the official `bws` executable. Its domain is limited to app-prefix normalization, shared-value merging, dotenv workflows, output presentation, and child-process environments.
+## Components
 
-```mermaid
-flowchart LR
-  CLI["bwenv command"] --> Domain["app/key validation and merge"]
-  Domain --> Runner["masked bws subprocess runner"]
-  Runner --> BWS["official bws CLI"]
-  BWS --> SM["Bitwarden Secrets Manager"]
-  Runner --> Domain
-  Domain --> Output["normalized renderer or child environment"]
-```
+- `cmd` exposes Cobra commands, performs interactive setup and renders diagnostics. Help, version and completion do not initialize any secret service.
+- `internal/bws` is the sole Bitwarden I/O boundary. It invokes the official BWS executable using `exec.CommandContext`, forces JSON and disables color. Project discovery decodes project names and full UUIDs, accepts empty results and rejects malformed records or duplicate UUIDs.
+- `internal/config` parses strict schemas, handles serialized metadata writes and resolves trusted configuration into typed context without a token.
+- `internal/credential` is the native token-storage boundary and maps keychain errors to safe messages.
+- `internal/environment` validates and maps `<app>__<KEY>`. Application names match `^[a-z0-9][a-z0-9-]*$`. Environment keys match `^[A-Za-z_][A-Za-z0-9_]*$`. The first double underscore separates the namespace from the key. `shared` is reserved for explicit shared operations. The reusable merge logic detects duplicate keys within a selected namespace and gives app values precedence over shared values.
+- `internal/process` resolves child executables, overlays selected environment entries, and handles process status and signals.
+- `internal/dotenv` owns literal parsing, sorted rendering, comparison and guarded plaintext file installation.
+- `internal/output` contains reusable output formatting and dotenv rendering. Command-level selection and disclosure policy belong to the future caller.
 
-## Subsystems
+## Dependencies
 
-- `cmd` owns Cobra command construction, dependency injection, stdio, and exit-code translation. Help, version, and completion generation do not initialize Bitwarden dependencies.
-- `internal/bws` is the only Bitwarden I/O boundary. It constructs official arguments, injects explicit access tokens through the subprocess environment, forces machine-readable JSON for internal operations, masks sensitive verbose output, and preserves subprocess errors without retaining sensitive arguments.
-- `internal/environment` owns `<app>__KEY`, validation, exact resolution, duplicate detection, normalization, stable ordering, and shared/app precedence.
-- `internal/output` renders already-normalized entries. It must not perform Bitwarden calls or environment selection.
+The Go module is `bwsenv` and declares Go 1.25.0. Cobra v1.10.2 (Apache-2.0, Go 1.15 minimum) remains the command framework. Its linked dependencies are pflag (BSD-3-Clause) and the Windows-specific mousetrap (Apache-2.0). The existing internal renderers use godotenv (MIT) and YAML v3 (MIT and Apache-2.0 terms). Their Go requirements fit the declared module minimum. The application remains MIT-licensed. Distribution must retain applicable dependency notices before publishing.
 
-## Data flow
+BWS runs as a separately installed executable. There is no linked Bitwarden SDK. Alpha.2 uses go-toml (MIT) for parsing, go-keyring (MIT) for Windows and Linux storage, flock (BSD-3-Clause) for metadata serialization and x/term (BSD-3-Clause) for masked terminal input. The Linux D-Bus and Windows Credential Manager backends use godbus/dbus (BSD-2-Clause) and wincred (MIT). These versions retain compatibility with the declared Go minimum. [Cobra module metadata](https://github.com/spf13/cobra/blob/v1.10.2/go.mod) · [BWS source and licensing](https://github.com/bitwarden/sdk-sm/tree/bws-v2.1.0)
 
-Read commands list one project in JSON, decode official secret records, select app/shared prefixes, normalize keys, and render. Mutations first list the project to enforce the environment namespace’s uniqueness rules, then call official create/edit/delete operations.
+## Physical projects
 
-Import parses and validates every key and value in the complete dotenv input before remote work, lists once, builds a full-key index, skips unchanged values, and applies sorted upserts. It is fail-fast but not transactional because the official CLI exposes independent remote operations.
-
-Run validates its command and shell before fetching secrets, performs the same single-list and merge path, converts entries to a unique environment map, ensures no case variant of the machine access-token variable remains, and starts a shell with inherited stdio. Multiple command arguments are quoted for the selected shell; a single command string is preserved verbatim for explicit shell syntax. It waits for the child so exit status is portable across macOS, Linux, and Windows.
-
-## Security invariants
-
-- Never write access tokens or fetched values to disk.
-- Never include tokens, values, or notes in verbose logs or errors generated by bwenv.
-- Never pass any case variant of `BWS_ACCESS_TOKEN` into a command started by `run`, including when a stored secret uses that key.
-- Never choose among duplicate full keys; fail with non-secret identifiers.
-- Never mutate during a dry run.
-- Resolve all requested delete keys before the first delete.
-- Treat commands run with secrets as trusted code, not as a sandbox.
-
-The official CLI requires secret values as process arguments for create/edit. This unavoidable local process-list exposure is documented to users.
-
-## Testing strategy
-
-Pure domain and renderer tests cover validation, precedence, duplicates, stable output, and lossless dotenv round trips. Command tests inject a fake Bitwarden client and real in-memory stdio. Runner tests cover argument construction, warning forwarding, masking, and early command validation without contacting Bitwarden. Cross-platform CI tests and builds all supported operating systems; the race detector runs on Linux.
-
-Namespace discovery uses `apps`: the command fetches once, `internal/environment` validates and sorts namespace summaries, and `internal/output` renders them without secret values. Legacy `list --all` retains its output with a deprecation warning; see [ADR 0003](decisions/0003-app-discovery.md).
+Bitwarden's Free plan currently includes three physical projects, three machine accounts, two users and unlimited secret storage. A physical project can contain several bwsenv application namespaces. A machine account can access multiple projects when Bitwarden grants it access. bwsenv does not enforce provider plan limits. [Secrets Manager plans](https://bitwarden.com/help/secrets-manager-plans/) · [Machine accounts](https://bitwarden.com/help/machine-accounts/)

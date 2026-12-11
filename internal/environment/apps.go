@@ -1,9 +1,9 @@
 package environment
 
 import (
-	"bwenv/internal/bws"
 	"sort"
-	"strings"
+
+	"bwsenv/internal/bws"
 )
 
 // AppRecord summarizes a stored namespace without exposing secret values.
@@ -13,20 +13,14 @@ type AppRecord struct {
 }
 
 // CollectApps returns validated namespaces in sorted order.
-func CollectApps(secrets []bws.Secret, includeShared bool) []AppRecord {
+func CollectApps(secrets []bws.Secret, includeShared bool) ([]AppRecord, error) {
+	if err := ValidateStoredKeys(secrets); err != nil {
+		return nil, err
+	}
 	counts := make(map[string]int)
 	for _, secret := range secrets {
-		app, key, ok := strings.Cut(secret.Key, Separator)
-		if !ok || app == "" || key == "" {
-			continue
-		}
-		if app == SharedNamespace && !includeShared {
-			continue
-		}
-		if err := ValidateApp(app); err != nil {
-			continue
-		}
-		if err := ValidateKey(key); err != nil {
+		app, _, ok := ParseStoredKey(secret.Key)
+		if !ok || (app == SharedNamespace && !includeShared) {
 			continue
 		}
 		counts[app]++
@@ -40,5 +34,5 @@ func CollectApps(secrets []bws.Secret, includeShared bool) []AppRecord {
 	for _, app := range apps {
 		records = append(records, AppRecord{App: app, Keys: counts[app]})
 	}
-	return records
+	return records, nil
 }

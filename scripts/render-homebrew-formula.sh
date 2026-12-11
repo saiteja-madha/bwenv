@@ -3,12 +3,12 @@ set -euo pipefail
 
 version="${1:?usage: render-homebrew-formula.sh <version> <checksums> [output]}"
 checksums="${2:?usage: render-homebrew-formula.sh <version> <checksums> [output]}"
-output="${3:-Formula/bwenv.rb}"
+output="${3:-Formula/bwsenv.rb}"
 tag="$version"
 [[ "$tag" == v* ]] || tag="v${tag}"
 formula_version="${tag#v}"
 
-[[ "$formula_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
+[[ "$formula_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
   printf 'invalid release version: %s\n' "$version" >&2
   exit 1
 }
@@ -28,14 +28,14 @@ checksum() {
   printf '%s' "$value" | tr '[:upper:]' '[:lower:]'
 }
 
-darwin_amd64="$(checksum bwenv-darwin-amd64)"
-darwin_arm64="$(checksum bwenv-darwin-arm64)"
-linux_amd64="$(checksum bwenv-linux-amd64)"
-linux_arm64="$(checksum bwenv-linux-arm64)"
+darwin_amd64="$(checksum bwsenv-darwin-amd64)"
+darwin_arm64="$(checksum bwsenv-darwin-arm64)"
+linux_amd64="$(checksum bwsenv-linux-amd64)"
+linux_arm64="$(checksum bwsenv-linux-arm64)"
 
 mkdir -p "$(dirname "$output")"
 cat >"$output" <<EOF
-class Bwenv < Formula
+class Bwsenv < Formula
   desc "App-scoped environments backed by Bitwarden Secrets Manager"
   homepage "https://github.com/saiteja-madha/bwenv"
   version "$formula_version"
@@ -46,20 +46,20 @@ class Bwenv < Formula
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwenv-darwin-arm64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-darwin-arm64", using: :nounzip
       sha256 "$darwin_arm64"
     else
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwenv-darwin-amd64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-darwin-amd64", using: :nounzip
       sha256 "$darwin_amd64"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwenv-linux-arm64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-linux-arm64", using: :nounzip
       sha256 "$linux_arm64"
     else
-      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwenv-linux-amd64", using: :nounzip
+      url "https://github.com/saiteja-madha/bwenv/releases/download/$tag/bwsenv-linux-amd64", using: :nounzip
       sha256 "$linux_amd64"
     end
   end
@@ -68,23 +68,23 @@ class Bwenv < Formula
     if build.head?
       ldflags = %W[
         -s -w
-        -X bwenv/cmd.Version=#{version}
-        -X bwenv/cmd.Commit=#{version}
-        -X bwenv/cmd.Date=homebrew
+        -X bwsenv/cmd.Version=#{version}
+        -X bwsenv/cmd.Commit=#{version}
+        -X bwsenv/cmd.Date=homebrew
       ]
       system "go", "build", *std_go_args(ldflags: ldflags), "."
     else
-      binary = Dir["bwenv-*"].first
+      binary = Dir["bwsenv-*"].first
       odie "release binary not found" unless binary
       chmod 0755, binary
-      bin.install binary => "bwenv"
+      bin.install binary => "bwsenv"
     end
   end
 
   test do
     expected = build.head? ? version.to_s : "v#{version}"
-    assert_match "bwenv #{expected}", shell_output("#{bin}/bwenv version")
-    assert_match "create", shell_output("#{bin}/bwenv --help")
+    assert_match "bwsenv #{expected}", shell_output("#{bin}/bwsenv version")
+    assert_match "completion", shell_output("#{bin}/bwsenv --help")
   end
 end
 EOF

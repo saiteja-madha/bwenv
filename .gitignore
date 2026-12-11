@@ -15,7 +15,7 @@
 go.work
 
 # Build outputs
-bwenv
+bwsenv
 dist/
 
 # IDE files
@@ -38,3 +38,6 @@ go*.tar.gz
 .env
 .env.*
 !.env.example
+
+# Local live integration credentials
+.bwsenv-live.env
