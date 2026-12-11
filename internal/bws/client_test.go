@@ -123,6 +123,14 @@ func TestListProjectsSubprocessContract(t *testing.T) {
 	}
 }
 
+func TestSubprocessEnvRemovesExecutionControls(t *testing.T) {
+	base := []string{"PATH=/usr/bin", "LD_PRELOAD=/tmp/x.so", "LD_LIBRARY_PATH=/tmp/lib", "DYLD_INSERT_LIBRARIES=/tmp/x.dylib", "NODE_OPTIONS=--require=x", "BASH_ENV=/tmp/x", "ENV=/tmp/x"}
+	got := subprocessEnv(base, "")
+	if !reflect.DeepEqual(got, []string{"PATH=/usr/bin"}) {
+		t.Fatalf("subprocessEnv = %v", got)
+	}
+}
+
 func TestProjectResponses(t *testing.T) {
 	for _, response := range []string{
 		`[]`, `null`, `{"token":"private-value"}`, `[null]`, `[{"id":"bad","name":"A"}]`,

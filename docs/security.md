@@ -4,13 +4,15 @@ The Bitwarden machine account determines which projects and secrets it can acces
 
 ## Foundation subprocess boundary
 
-Install the official BWS executable on a trusted absolute PATH entry. The adapter rejects relative executable paths. The operating system, executable and inherited execution environment remain trusted.
+Install the official BWS executable on a trusted absolute PATH entry. The adapter rejects relative executable paths. The operating system and executable remain trusted. BWS receives the inherited environment with BWS configuration overrides and common execution-loader controls removed.
 
-A private temporary profile contains only the approved US or EU API and identity endpoints and sets `state_opt_out = "true"`. The adapter removes inherited `BWS_*` entries regardless of case, then supplies only the selected machine token as `BWS_ACCESS_TOKEN`. An explicit adapter token takes precedence over the host's token. It leaves existing BWS profiles and authentication state untouched. BWS v2.1.0 implements state opt-out through the selected profile. [Official BWS CLI reference](https://bitwarden.com/help/secrets-manager-cli/) · [BWS v2.1.0 authentication path](https://github.com/bitwarden/sdk-sm/blob/bws-v2.1.0/crates/bws/src/main.rs)
+A private temporary profile contains only the approved US or EU API and identity endpoints and sets `state_opt_out = "true"`. The adapter removes inherited `BWS_*` entries regardless of case and common loader controls (`LD_*`, `DYLD_*`, `NODE_OPTIONS`, `BASH_ENV` and `ENV`), then supplies only the selected machine token as `BWS_ACCESS_TOKEN`. An explicit adapter token takes precedence over the host's token. It leaves existing BWS profiles and authentication state untouched. BWS v2.1.0 implements state opt-out through the selected profile. [Official BWS CLI reference](https://bitwarden.com/help/secrets-manager-cli/) · [BWS v2.1.0 authentication path](https://github.com/bitwarden/sdk-sm/blob/bws-v2.1.0/crates/bws/src/main.rs)
 
 BWS gets a 30-second deadline or the caller's shorter deadline. Standard error is discarded on success and failure. Errors report fixed operation names and failure classes, with a process status when available. Diagnostics exclude subprocess arguments and response bodies. The adapter does not retry failed operations or persist tokens or decrypted secrets. A temporary profile left by abrupt process termination contains routing metadata only.
 
-**Process argument exposure.** Official BWS create and edit operations require values in process arguments. Local process inspection can reveal them even when a future bwsenv prompt masks input. The set command reads values through masked input or stdin. See [secrets and runtime execution](secrets-and-run.md) for command behavior and environment filtering.
+**Process argument exposure.** Official BWS create and edit operations require values in process arguments; the documented CLI provides no stdin or file input for those values. Local process inspection can reveal them even when bwsenv reads input through masked input or stdin. This remains an upstream limitation tracked in [Bitwarden issue #1568](https://github.com/bitwarden/sdk-sm/issues/1568). See [secrets and runtime execution](secrets-and-run.md) for command behavior and environment filtering.
+
+**Runtime startup variables.** Stored keys named `LD_*`, `DYLD_*`, `NODE_OPTIONS`, `BASH_ENV` or `ENV` are rejected when selected for injection by `run` because they can alter executable startup or load code. Use `--exclude` to skip an existing key and `--clean` to drop inherited variables. Runtime values can still influence the program launched by `run`; use trusted secrets and launch commands.
 
 ## Configuration and keychains
 

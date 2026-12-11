@@ -31,10 +31,26 @@ func rootCommand(d dependencies) *cobra.Command {
 	}
 	root.InitDefaultVersionFlag()
 	root.Flags().Lookup("version").Shorthand = "V"
-	root.AddCommand(newVersionCommand(), newSetupCommand(d), newInitCommand(d), newTrustCommand(d),
-		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d), newAppCommand(d), newRunCommand(d))
-	root.AddCommand(newSecretCommands(d)...)
-	root.AddCommand(newSyncCommand(d, false), newSyncCommand(d, true), newPullCommand(d), newExportCommand(d), newValidateCommand(d), newTemplateCommand(d))
+	const setupGroup, appGroup, utilitiesGroup = "setup", "applications", "utilities"
+	root.AddGroup(
+		&cobra.Group{ID: setupGroup, Title: "Setup and configuration:"},
+		&cobra.Group{ID: appGroup, Title: "Application environments:"},
+		&cobra.Group{ID: utilitiesGroup, Title: "CLI utilities:"},
+	)
+	addGroup := func(group string, commands ...*cobra.Command) {
+		for _, command := range commands {
+			command.GroupID = group
+		}
+		root.AddCommand(commands...)
+	}
+	addGroup(setupGroup, newSetupCommand(d), newInitCommand(d), newTrustCommand(d),
+		newProjectCommand(d), newAuthCommand(d), newStatusCommand(d), newDoctorCommand(d))
+	addGroup(appGroup, newAppCommand(d), newRunCommand(d), newSyncCommand(d, false), newSyncCommand(d, true),
+		newPullCommand(d), newExportCommand(d), newValidateCommand(d), newTemplateCommand(d))
+	addGroup(appGroup, newSecretCommands(d)...)
+	addGroup(utilitiesGroup, newVersionCommand())
+	root.SetHelpCommandGroupID(utilitiesGroup)
+	root.SetCompletionCommandGroupID(utilitiesGroup)
 	return root
 }
 

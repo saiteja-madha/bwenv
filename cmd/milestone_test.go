@@ -117,7 +117,7 @@ func (h *harness) run(t *testing.T, args ...string) (string, error) {
 
 func TestSetupInitAndTrust(t *testing.T) {
 	h := newHarness(t)
-	h.prompt("eu", "1,2", "dev", "lab", "machine", "yes")
+	h.prompt("eu", "1,2", "dev", "lab", "yes", "machine")
 	if out, err := h.run(t, "setup"); err != nil || !strings.Contains(out, "Development") || h.keychain.values["machine"] != testToken {
 		t.Fatalf("setup: %q, %v", out, err)
 	}
@@ -195,18 +195,18 @@ func TestHeadlessAuthenticationAndProjectAccess(t *testing.T) {
 func TestKeychainUnavailableAndLocalMappings(t *testing.T) {
 	h := newHarness(t)
 	h.keychain.failure = credential.ErrUnavailable
-	h.prompt("us", "1", "dev", "machine", "yes")
+	h.prompt("us", "1", "dev", "yes", "machine")
 	if _, err := h.run(t, "setup"); err == nil || !strings.Contains(err.Error(), "BWS_ACCESS_TOKEN") {
 		t.Fatalf("setup keychain failure: %v", err)
 	}
 	if _, err := os.Stat(h.store.Path); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("failed setup persisted metadata: %v", err)
 	}
-	h.prompt("us", "1", "dev", "machine", "no")
+	h.prompt("us", "1", "dev", "no")
 	if _, err := h.run(t, "setup"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := h.run(t, "doctor"); err == nil || !strings.Contains(err.Error(), "keychain unavailable") {
+	if _, err := h.run(t, "doctor"); err == nil || !strings.Contains(err.Error(), "BWS_ACCESS_TOKEN") {
 		t.Fatalf("doctor keychain failure: %v", err)
 	}
 	h.keychain.failure = nil
@@ -257,8 +257,11 @@ func TestOnlyValidatedContextReachesDiscovery(t *testing.T) {
 
 func TestAuthAddRespectsExistingRegion(t *testing.T) {
 	h := newHarness(t)
-	h.prompt("eu", "1", "dev", "machine", "no")
+	h.prompt("eu", "1", "dev", "yes", "machine")
 	if _, err := h.run(t, "setup"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.run(t, "auth", "remove", "machine"); err != nil {
 		t.Fatal(err)
 	}
 	h.prompt()

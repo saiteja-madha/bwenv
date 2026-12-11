@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   integration:
-    if: github.repository == 'saiteja-madha/bwenv' && github.ref == 'refs/heads/main'
+    if: github.repository == 'saiteja-madha/bwsenv' && github.ref == 'refs/heads/main'
     environment: bwsenv-live
     strategy:
       fail-fast: false

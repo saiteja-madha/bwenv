@@ -4,7 +4,7 @@ The suite runs the built bwsenv executable against Bitwarden Secrets Manager Fre
 
 ## Results
 
-The full live suite passed on Linux, macOS and Windows at commit `5658174`. All three jobs verified cleanup of their active fixtures. The rerun confirmed that authorized empty projects succeed and inaccessible projects fail before and after the writer seeds the isolation project. [Passing GitHub Actions run](https://github.com/saiteja-madha/bwenv/actions/runs/48427095687)
+The full live suite passed on Linux, macOS and Windows at commit `5658174`. All three jobs verified cleanup of their active fixtures. The rerun confirmed that authorized empty projects succeed and inaccessible projects fail before and after the writer seeds the isolation project. [Passing GitHub Actions run](https://github.com/saiteja-madha/bwsenv/actions/runs/48427095687)
 
 Offline verification passed `make verify`, `make compat`, race tests, golangci-lint, ShellCheck, actionlint, Windows test cross-compilation and vulnerability scans for Linux, macOS and Windows. The five release binaries were built locally and their checksums verified.
 
@@ -12,7 +12,7 @@ Offline verification passed `make verify`, `make compat`, race tests, golangci-l
 
 - Official BWS can return a successful empty secret array for a project outside the machine account's scope. bwsenv now checks project discovery before accepting an empty array, and rejects an inaccessible project before callers can list, sync, mutate or launch a child using that result. Offline tests distinguish authorized empty projects from access denials.
 - Live project lists contained string project IDs, organization IDs, names and timestamps. Secret list and get responses contained string IDs, project IDs, keys, values, notes and timestamps. The checked-in fixtures reproduce the observed shape with fictional identifiers and timestamps, a placeholder name and key, and a redacted value. The comparison allows additional fields and requires the observed fields to retain their types. Synthetic malformed, timeout, empty, redaction and argument-boundary cases remain in the offline suite.
-- A draft wire probe supplied output flags twice, which the official executable rejected. The corrected probe uses the adapter's existing JSON flags. [Initial run](https://github.com/saiteja-madha/bwenv/actions/runs/48426549291) · [Run that reproduced the permission issue](https://github.com/saiteja-madha/bwenv/actions/runs/48426686373)
+- A draft wire probe supplied output flags twice, which the official executable rejected. The corrected probe uses the adapter's existing JSON flags. [Initial run](https://github.com/saiteja-madha/bwsenv/actions/runs/48426549291) · [Run that reproduced the permission issue](https://github.com/saiteja-madha/bwsenv/actions/runs/48426686373)
 
 ## Coverage and isolation
 

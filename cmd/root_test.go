@@ -39,3 +39,35 @@ func TestLegacySurfaceIsUnavailable(t *testing.T) {
 		}
 	}
 }
+
+func TestTopLevelHelpGroups(t *testing.T) {
+	h := newHarness(t)
+	help, err := h.run(t, "--help")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sections := []struct {
+		heading  string
+		commands []string
+	}{
+		{"Setup and configuration:", []string{"auth", "doctor", "init", "project", "setup", "status", "trust"}},
+		{"Application environments:", []string{"app", "diff", "export", "get", "list", "pull", "push", "run", "set", "template", "unset", "validate"}},
+		{"CLI utilities:", []string{"completion", "help", "version"}},
+	}
+	if strings.Contains(help, "Additional Commands:") {
+		t.Fatalf("ungrouped commands in help:\n%s", help)
+	}
+	for _, section := range sections {
+		_, after, found := strings.Cut(help, section.heading+"\n")
+		if !found {
+			t.Fatalf("missing help heading %q", section.heading)
+		}
+		block, _, _ := strings.Cut(after, "\n\n")
+		for _, name := range section.commands {
+			if !strings.Contains("\n"+block, "\n  "+name+" ") {
+				t.Errorf("missing %q under %q", name, section.heading)
+			}
+		}
+		help = after
+	}
+}

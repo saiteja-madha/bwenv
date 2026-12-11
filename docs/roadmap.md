@@ -84,6 +84,14 @@ Linux unit and race tests, lint, BWS 2.1.0 help compatibility, all five builds, 
 - A built CLI with fake BWS passed an offline workflow covering diff, dry run, push, pull, export, templates, required-key validation and execution. Windows and macOS binaries and tests cross-compiled. Govulncheck on Go 1.26.12 reported no vulnerabilities for the Linux, Windows and macOS targets checked.
 - The five hosted binary checksums verified, the generated Homebrew formula passed Ruby syntax validation, and hosted CodeQL passed on the release commit. The live matrix exercised the CLI natively on Windows and macOS. Native keychain round trips, EU cloud behavior and native Homebrew installation remain unverified.
 
+## Setup and CLI help improvements
+
+- [x] Simplify first-time setup and reuse saved or external access tokens to connect additional projects.
+- [x] Support external-token project mappings with their own region and no access token label.
+- [x] Add confirmed replacement of saved access tokens with linked-project discovery checks.
+- [x] Group top-level help by configuration, application environments, and CLI utilities.
+- [x] Reject selected startup control keys in `run` and strip inherited loader controls from BWS subprocesses. Document the upstream write argument exposure.
+
 ## Subsequent milestones
 
 - [ ] v2.1.0 · Advanced application operations and SDK evaluation.

@@ -2,7 +2,7 @@
 
 Use Go as declared in `go.mod`. Check the [implementation roadmap](docs/roadmap.md) before changing the CLI.
 
-    git clone https://github.com/saiteja-madha/bwenv.git bwsenv
+    git clone https://github.com/saiteja-madha/bwsenv.git bwsenv
     cd bwsenv
     go mod download
     make verify

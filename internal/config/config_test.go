@@ -23,7 +23,7 @@ func TestGlobalAndLocalRoundTrip(t *testing.T) {
 	}
 	err := store.Update(func(g *Global) error {
 		g.Credentials["dev-machine"] = Credential{"eu"}
-		g.Projects["dev"] = Project{uuid, "dev-machine"}
+		g.Projects["dev"] = Project{ID: uuid, Credential: "dev-machine"}
 		g.DefaultProject = "dev"
 		return nil
 	})
@@ -103,7 +103,7 @@ func TestTrustAndResolution(t *testing.T) {
 	}
 	g := Global{
 		Version: 1, DefaultProject: "default",
-		Projects:    map[string]Project{"default": {uuid, "us"}, "repo": {uuid, "eu"}},
+		Projects:    map[string]Project{"default": {ID: uuid, Credential: "us"}, "repo": {ID: uuid, Credential: "eu"}},
 		Credentials: map[string]Credential{"us": {"us"}, "eu": {"eu"}},
 		Trust:       map[string]string{},
 	}

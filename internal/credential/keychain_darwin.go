@@ -23,7 +23,7 @@ func nativeSet(alias, token string) error {
 	}
 	// Hex is the security tool's documented binary input format. Send its
 	// interactive command through stdin so the token stays out of argv.
-	input := fmt.Sprintf("add-generic-password -s %s -a %s -X %x\n", service, alias, token)
+	input := fmt.Sprintf("add-generic-password -U -s %s -a %s -X %x\n", service, alias, token)
 	_, err := security(input, "-i")
 	return err
 }
